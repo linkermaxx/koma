@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koma</title>
+<meta name="claude:search" content="Koma converts manga and comic files (CBZ, ZIP, folders of images) into e-reader books sized exactly for Kobo, Kindle, PocketBook, Tolino, Boox and Nook screens. You drop files, pick your e-reader model, adjust reading direction and double-page handling, preview the result in a device frame, then download an EPUB, KEPUB or CBZ. Frosted-glass interface, similar to Kindle Comic Converter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, friendly for novices; one job per card.
+   IDEA: a sheet of frosted glass laid over a lit desk, with the e-reader itself as the hero.
+   PICTURE: a live e-reader frame showing the exact converted screen, portrait or landscape spread.
+   COLOUR and TYPE: luminous mist ground with three soft light pools, white glass, iOS blue accent; system SF / Inter.
+   LAYOUT: steps column on the left, sticky device preview on the right; stacks under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0f5,#0a0b10);--ink:light-dark(#111318,#f2f3f7);--mute:light-dark(#5d6372,#9aa0ae);
+--glass:light-dark(rgba(255,255,255,.58),rgba(28,30,38,.55));--glass2:light-dark(rgba(255,255,255,.72),rgba(44,47,58,.6));
+--edge:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.1));--line:light-dark(rgba(17,19,24,.08),rgba(255,255,255,.08));
+--hi:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.14));--shadow:light-dark(rgba(30,40,70,.12),rgba(0,0,0,.45));
+--acc:light-dark(#0a6cff,#3d8bff);--accInk:#fff;--accSoft:light-dark(rgba(10,108,255,.12),rgba(61,139,255,.2));
+--b1:light-dark(#ffb38a,#7a2f17);--b2:light-dark(#8ab4ff,#1b3a8a);--b3:light-dark(#9de3d0,#0f4f44);
+--bezel:light-dark(#1d1f24,#0d0e12);--paper:#f4f4f1;--ok:light-dark(#0f8a4a,#41c47f);--bad:light-dark(#c2361f,#ff7a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-font-smoothing:antialiased}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sky i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.75}
+.sky i:nth-child(1){width:52vw;height:52vw;left:-12vw;top:-14vw;background:var(--b1)}
+.sky i:nth-child(2){width:46vw;height:46vw;right:-10vw;top:10vh;background:var(--b2)}
+.sky i:nth-child(3){width:40vw;height:40vw;left:30vw;bottom:-18vw;background:var(--b3)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--hi),0 18px 50px -18px var(--shadow);border-radius:28px}
+.top{position:sticky;top:12px;z-index:5;margin:12px auto 0;width:min(1180px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 18px;border-radius:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.wrap{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:40px 0 48px}
+h1{font:700 clamp(32px,5vw,50px)/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;letter-spacing:-.03em;margin:0 0 12px;text-wrap:balance}
+.lede{color:var(--mute);font-size:17px;max-width:60ch;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start}
+.col{display:grid;gap:18px}
+.card{padding:22px}
+h2{font-size:19px;margin:0 0 14px;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2 small{font-size:14px;font-weight:500;color:var(--mute)}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--line);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--glass2);box-shadow:0 2px 8px -2px var(--shadow),inset 0 1px 0 var(--hi)}
+.drop{display:grid;place-items:center;text-align:center;gap:12px;padding:28px 16px;border-radius:22px;border:1.5px dashed light-dark(rgba(17,19,24,.18),rgba(255,255,255,.18));transition:background .2s,border-color .2s}
+.drop.on{background:var(--accSoft);border-color:var(--acc)}
+.drop p{margin:0;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--edge);background:var(--glass2);color:inherit;font:inherit;font-weight:600;font-size:15px;padding:10px 18px;min-height:44px;border-radius:999px;cursor:pointer;box-shadow:inset 0 1px 0 var(--hi)}
+.btn:hover{filter:brightness(1.04)}
+.btn.pri{background:var(--acc);color:var(--accInk);border-color:transparent;box-shadow:0 10px 24px -10px var(--acc)}
+.btn.big{width:100%;font-size:17px;min-height:54px}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.books{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.books li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border-radius:18px;background:var(--glass2);border:1px solid var(--edge)}
+.books img,.books .ph{width:44px;height:60px;border-radius:8px;object-fit:cover;background:var(--line)}
+.books input.tt{width:100%;min-height:0;border:0;background:none;padding:2px 0;border:0;background:none;color:inherit;font:600 16px/1.3 inherit;padding:2px 0;border-radius:6px}
+.meta{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.x{border:0;background:none;color:var(--mute);font-size:22px;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.x:hover{background:var(--line)}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-bottom:12px}
+.tabs button{flex:none}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chip{text-align:left;border:1px solid var(--edge);background:var(--glass2);color:inherit;font:inherit;padding:12px 14px;border-radius:18px;cursor:pointer;min-height:44px;box-shadow:inset 0 1px 0 var(--hi)}
+.chip b{display:block;font-size:15px}.chip span{font-size:13px;color:var(--mute)}
+.chip[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc),inset 0 1px 0 var(--hi);background:var(--accSoft)}
+.custom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--glass2);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px 16px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.opt:first-of-type{border-top:0;padding-top:0}
+.opt>div:first-child{flex:1 1 200px}
+.opt.off{opacity:.4;pointer-events:none}
+.opt>.seg{max-width:100%}
+.opt b{display:block;font-weight:600;font-size:15px}.opt span{font-size:13px;color:var(--mute)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:light-dark(rgba(17,19,24,.16),rgba(255,255,255,.18));transition:background .2s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.sw input:checked+i{background:#34c759}.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:disabled+i{opacity:.4}
+.acts{display:flex;align-items:center}
+.x:disabled{opacity:.3;cursor:default}
+.merge{margin-top:14px;display:grid;gap:10px}
+.merge .opt{padding-top:12px;border-top:1px solid var(--line)}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--glass2);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.ctl{display:grid;gap:10px;justify-items:center}
+.ctl output{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+#results h3{font-size:16px;margin:18px 4px 8px}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.res li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--glass2);border:1px solid var(--edge);flex-wrap:wrap}
+.res li span{font-size:14px;overflow-wrap:anywhere;flex:1 1 180px}
+.res li small{color:var(--mute);white-space:nowrap}
+.go{padding:18px}
+.go p{margin:10px 4px 0;font-size:13px;color:var(--mute);text-align:center}
+.pv{position:sticky;top:96px;padding:22px;display:grid;gap:14px}
+.stage{display:grid;place-items:center;min-height:440px;position:relative}
+.badge{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:600;box-shadow:0 6px 16px -6px var(--acc)}
+.pic{margin-top:10px;color:var(--mute)}.pic svg{display:block;max-width:100%;height:auto}
+.thumb{position:relative;width:44px;height:60px}.thumb .num{position:absolute;top:-6px;left:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.order{font-size:13px;color:var(--mute);margin:12px 2px 0}
+.dev{background:var(--bezel);border-radius:26px;padding:16px 16px 34px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);transition:all .35s ease;display:flex;gap:2px}
+.dev.land{padding:16px 34px 16px 16px}
+.scr{background:var(--paper);display:grid;place-items:center;overflow:hidden;border-radius:4px;position:relative}
+.scr img{width:100%;height:100%;object-fit:contain;display:block}
+.scr .ph{color:#777;font-size:14px;padding:24px;text-align:center;line-height:1.45}
+.pvbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nav{display:flex;align-items:center;gap:6px}
+.nav button{width:44px;height:44px;border-radius:50%;padding:0}
+.nav output{font-size:14px;color:var(--mute);min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
+.info{font-size:13px;color:var(--mute);text-align:center}
+.how{margin-top:12px;padding:14px 16px;border-radius:18px;background:var(--accSoft);font-size:14px}
+.how b{display:block;margin-bottom:2px}
+.foot{margin-top:28px;font-size:13px;color:var(--mute);text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);padding:12px 18px;border-radius:18px;font-size:15px;transition:transform .3s;z-index:9;max-width:calc(100% - 32px)}
+#toast.on{transform:translate(-50%,0)}
+[hidden]{display:none!important}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.pv{position:static}.stage{min-height:0}}
+@media(max-width:600px){.wrap{padding-top:28px}.card{padding:18px}.custom{grid-template-columns:1fr 1fr}.custom label:last-child{grid-column:1/-1}.lang button{padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top glass">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="12" height="18" rx="3" fill="var(--acc)" opacity=".35"/><rect x="14" y="5" width="12" height="18" rx="3" fill="var(--acc)"/><path d="M17 10h6M17 14h6M17 18h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+    Koma
+  </div>
+  <div class="seg lang" id="lang" role="group" aria-label="Language"></div>
+</header>
+
+<main class="wrap">
+  <h1 data-i="tagline">Tes mangas, prêts pour ta liseuse.</h1>
+  <p class="lede" data-i="sub">Dépose tes chapitres, choisis ta liseuse, c'est tout.</p>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card glass" aria-labelledby="h-files">
+        <h2 id="h-files"><span data-i="s1">Tes fichiers</span><small id="count"></small></h2>
+        <label class="drop" id="drop">
+          <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="24" rx="6" fill="none" stroke="var(--acc)" stroke-width="2"/><path d="M20 14v11M15 20l5 5 5-5" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <p data-i="drop">Glisse ici tes CBZ, ZIP, dossiers ou images</p>
+          <input id="fileIn" type="file" multiple accept=".cbz,.cbr,.cb7,.zip,.rar,.7z,image/*" hidden>
+          <input id="dirIn" type="file" webkitdirectory multiple hidden>
+          <div class="row">
+            <button type="button" class="btn pri" id="pickF" data-i="pickFiles">Choisir des fichiers</button>
+            <button type="button" class="btn" id="pickD" data-i="pickFolder">Choisir un dossier</button>
+          </div>
+        </label>
+        <p class="order" id="order" hidden data-i="order">Ordre de lecture : le n° 1 d'abord, puis le 2… Change l'ordre avec ↑ ↓.</p>
+        <ul class="books" id="books"></ul>
+        <div id="mergeBox" class="merge" hidden>
+          <div class="opt"><div><b data-i="merge">Réunir en un seul livre</b><span data-i="mergeHint"></span></div><label class="sw"><input type="checkbox" id="oMerge"><i></i></label></div>
+          <label class="f" id="mergeTitleWrap" hidden><span data-i="mergeTitle">Titre du livre réuni</span><input type="text" id="mergeTitle" autocomplete="off"></label>
+        </div>
+      </section>
+
+      <section class="card glass" aria-labelledby="h-dev">
+        <h2 id="h-dev" data-i="s2">Ta liseuse</h2>
+        <div class="tabs seg" id="brands" role="group"></div>
+        <div class="models" id="models"></div>
+        <div class="custom" id="custom" hidden>
+          <label class="f"><span data-i="w">Largeur (px)</span><input type="number" id="cw" min="300" max="4000"></label>
+          <label class="f"><span data-i="h">Hauteur (px)</span><input type="number" id="ch" min="300" max="4000"></label>
+          <label class="f"><span data-i="colorDev">Écran couleur</span><select id="cc"><option value="0" data-i="no">Non</option><option value="1" data-i="yes">Oui</option></select></label>
+        </div>
+      </section>
+
+      <section class="card glass" aria-labelledby="h-opt">
+        <h2 id="h-opt" data-i="s3">Réglages</h2>
+        <div class="opt"><div><b data-i="dir">Sens de lecture</b><span id="dirHint"></span></div>
+          <div class="seg" id="dirSeg"><button data-v="rtl" data-i="manga">Manga</button><button data-v="ltr" data-i="comic">BD / comics</button><button data-v="webtoon" data-i="webtoon">Webtoon</button></div></div>
+        <div class="opt" id="optSpread"><div><b data-i="spread">Doubles pages</b><span id="spreadHint"></span><div class="pic" id="spreadPic" aria-hidden="true"></div></div>
+          <div class="seg" id="spreadSeg"><button data-v="split" data-i="split">Couper</button><button data-v="rotate" data-i="rotate">Pivoter</button><button data-v="both" data-i="both">Les deux</button><button data-v="fit" data-i="fit">Entière</button></div></div>
+        <div class="opt" id="optCrop"><div><b data-i="crop">Rogner les marges</b><span data-i="cropHint"></span></div><label class="sw"><input type="checkbox" id="oCrop"><i></i></label></div>
+        <div class="opt"><div><b data-i="enhance">Optimiser pour l'encre électronique</b><span data-i="enhanceHint"></span></div><label class="sw"><input type="checkbox" id="oEnh"><i></i></label></div>
+        <div class="opt"><div><b data-i="color">Garder la couleur</b><span id="colorHint"></span></div><label class="sw"><input type="checkbox" id="oCol"><i></i></label></div>
+        <div class="opt"><div><b data-i="fmt">Format</b><span id="fmtHint"></span></div>
+          <div class="seg" id="fmtSeg"><button data-v="auto" data-i="auto">Auto</button><button data-v="kepub">KEPUB</button><button data-v="epub">EPUB</button><button data-v="cbz">CBZ</button></div></div>
+        <div class="opt"><div><b data-i="maxSize">Taille max par fichier</b><span id="maxHint"></span></div>
+          <div class="seg" id="maxSeg"><button data-v="auto" data-i="auto">Auto</button><button data-v="200">200 Mo</button><button data-v="500">500 Mo</button><button data-v="1000">1 Go</button><button data-v="0" data-i="none">Aucune</button></div></div>
+      </section>
+
+      <section class="go glass">
+        <button class="btn pri big" id="go" disabled>Convertir</button>
+        <div class="ctl" id="ctl" hidden>
+          <output id="ctlMsg"></output>
+          <div class="row"><button class="btn" id="pauseBtn">Pause</button><button class="btn" id="stopBtn" data-i="stop">Arrêter</button></div>
+        </div>
+        <div class="how reader" id="readerBar" hidden></div>
+        <div id="results" hidden>
+          <h3 data-i="results">Tes fichiers prêts</h3>
+          <ul class="res" id="resList"></ul>
+          <p class="meta" id="staleNote" hidden data-i="stale"></p>
+        </div>
+        <p data-i="privacy">Tout se passe dans ton navigateur : tes fichiers ne sont envoyés nulle part.</p>
+      </section>
+    </div>
+
+    <aside class="pv glass" aria-labelledby="h-pv">
+      <div class="pvbar">
+        <h2 id="h-pv" style="margin:0" data-i="preview">Aperçu</h2>
+        <div class="seg" id="oriSeg"><button data-v="p" data-i="portrait">Portrait</button><button data-v="l" data-i="landscape">Paysage</button></div>
+      </div>
+      <div class="stage"><div class="dev" id="dev"></div><span class="badge" id="pvBadge" hidden data-i="spreadBadge">Double page</span></div>
+      <div class="pvbar" style="justify-content:center">
+        <div class="nav">
+          <button class="btn" id="prev" aria-label="Previous">‹</button>
+          <output id="pos">–</output>
+          <button class="btn" id="next" aria-label="Next">›</button>
+        </div>
+      </div>
+      <div class="info" id="devInfo"></div>
+      <div class="how" id="how"></div>
+    </aside>
+  </div>
+  <p class="foot" data-i="foot">Prototype. Formats : KEPUB (Kobo), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.</p>
+</main>
+<div id="toast" class="glass" role="status" aria-live="polite"></div>
+
+<script src="vendor/jszip.min.js"></script>
+<script>window.JSZip||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>')</script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- i18n ---------- */
+const I18N={
+fr:{tagline:"Tes mangas, prêts pour ta liseuse.",sub:"Dépose tes chapitres, choisis ta liseuse, c'est tout. Une page tournée = une vraie page, les doubles pages bien gérées, le bon sens de lecture.",
+s1:"Tes fichiers",drop:"Glisse ici tes CBZ, CBR, ZIP, RAR, 7z, dossiers ou images",pickFiles:"Choisir des fichiers",pickFolder:"Choisir un dossier",pages:"{0} pages",books:"{0} livre(s)",
+s2:"Ta liseuse",custom:"Autre",customName:"Sur mesure",w:"Largeur (px)",h:"Hauteur (px)",colorDev:"Écran couleur",yes:"Oui",no:"Non",
+s3:"Réglages",dir:"Type de lecture",manga:"Manga",comic:"BD / comics",webtoon:"Webtoon",dirRtl:"De droite à gauche, comme au Japon",dirLtr:"De gauche à droite",dirWeb:"Bande verticale découpée écran par écran, entre les cases",
+spread:"Doubles pages",split:"Couper",rotate:"Tourner",both:"Tourner + couper",fit:"Réduire",
+spreadHint_split:"Portrait : une moitié par écran, dans le sens de lecture. Paysage : les deux moitiés côte à côte, la double page se reforme (si ta liseuse affiche 2 pages en paysage).",spreadHint_rotate:"La double page entière sur un seul écran, couchée : tu tournes la liseuse pour la lire en grand.",spreadHint_both:"D'abord la double page couchée en entier, puis ses deux moitiés : tu lis comme tu préfères.",spreadHint_fit:"La double page entière en petit sur un écran, sans rien tourner ni couper.",
+crop:"Rogner les marges",cropHint:"Retire les bords blancs pour des dessins plus grands",enhance:"Optimiser pour l'encre électronique",enhanceHint:"Niveaux de gris, contraste et noirs plus profonds",
+color:"Garder la couleur",colorOn:"Ta liseuse a un écran couleur",colorOff:"Ta liseuse est en noir et blanc",
+fmt:"Format",auto:"Auto",fmtHint:"Recommandé pour ta liseuse : {0}",
+maxSize:"Taille max par fichier",none:"Aucune",maxHint:"Au-delà, le livre est coupé en parties égales. Auto : {0}",maxHintNone:"Le livre reste en un seul fichier, quelle que soit sa taille",part:"partie {0} sur {1}",parts:"{0} parties",
+convert:"Convertir",convertN:"Convertir {0} livre(s)",converting:"Conversion… {0}/{1}",privacy:"Tout se passe dans ton navigateur : tes fichiers ne sont envoyés nulle part.",
+preview:"Aperçu",portrait:"Portrait",landscape:"Paysage",pvEmpty:"Ajoute un manga pour voir le rendu exact sur ta liseuse.",screen:"Écran {0}",
+ready:"Prêt",download:"Télécharger",reading:"Lecture…",skipped:"{0} image(s) illisible(s) ignorée(s)",remove:"Retirer",
+saved:"Fichier enregistré",declined:"Enregistrement annulé",dlUnavailable:"Le téléchargement n'est pas disponible ici.",noImages:"Aucune image trouvée dans {0}",
+devInfo:"{0} · {1} × {2} px",
+how_Kobo:"Branche ta Kobo en USB et copie le fichier .kepub.epub dedans. Il apparaît dans ta bibliothèque après l'éjection.",
+how_Kindle:"Envoie l'EPUB avec Send to Kindle (amazon.com/sendtokindle). Le rendu BD via Amazon est encore à tester sur ce prototype.",
+how_PocketBook:"Branche ta PocketBook en USB et copie l'EPUB dans le dossier Books.",how_Tolino:"Branche ta Tolino en USB et copie l'EPUB dedans.",
+how_Boox:"Copie l'EPUB ou le CBZ dans le dossier Books et ouvre-le avec NeoReader.",how_Nook:"Branche ta Nook en USB et copie l'EPUB dans le dossier My Files/Books.",
+how_other:"Copie le fichier sur ta liseuse par USB.",howTitle:"Mettre sur ta liseuse",
+merge:"Réunir en un seul livre",mergeHint:"Les tomes s'enchaînent dans l'ordre numéroté de la liste, avec un sommaire pour sauter de l'un à l'autre",mergeTitle:"Titre du livre réuni",up:"Monter",down:"Descendre",pause:"Pause",resume:"Reprendre",stop:"Arrêter",stopped:"Arrêté",queued:"En attente",working:"En cours…",paused:"En pause",done:"Terminé",results:"Tes fichiers prêts",downloadAll:"Tout télécharger (.zip)",stale:"Tu as changé quelque chose depuis : reconvertis pour mettre à jour.",readingFile:"Lecture de {0}…",badArchive:"Impossible de lire {0}. L'archive est peut-être abîmée ou protégée par mot de passe.",progress:"{0} · page {1} sur {2}",zipName:"mangas",
+spreadBadge:"Double page",noSpread:"Aucune double page trouvée au début de ce tome.",order:"Ordre de lecture : le n° 1 d'abord, puis le 2… Change l'ordre avec ↑ ↓.",
+saveAs:"Enregistrer…",saveAllDesk:"Tout enregistrer dans un dossier…",savedN:"{0} fichier(s) enregistré(s)",sendTo:"Envoyer sur la {0}",sendAll:"Tout envoyer sur la {0}",readerFound:"{0} branchée ({1})",readerReady:"Tu peux envoyer tes fichiers directement dessus.",readerWait:"Convertis tes mangas : tu pourras les envoyer directement dessus.",kindleUsb:"Les Kindle ne lisent pas les EPUB copiés par câble : envoie le fichier avec Send to Kindle (amazon.com/sendtokindle).",sent:"{0} fichier(s) envoyé(s) sur la {1}",sendFail:"Envoi impossible : {0}",eject:"Éjecter",ejected:"{0} éjectée, tu peux la débrancher",ejectFail:"Éjection impossible : éjecte-la depuis le Finder ou l'Explorateur",
+foot:"Prototype. Formats : KEPUB (Kobo), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ."},
+en:{tagline:"Your manga, ready for your e-reader.",sub:"Drop your chapters, pick your e-reader, done. One page turn is one real page, double spreads handled, right reading direction.",
+s1:"Your files",drop:"Drop CBZ, CBR, ZIP, RAR, 7z, folders or images here",pickFiles:"Choose files",pickFolder:"Choose a folder",pages:"{0} pages",books:"{0} book(s)",
+s2:"Your e-reader",custom:"Other",customName:"Custom",w:"Width (px)",h:"Height (px)",colorDev:"Colour screen",yes:"Yes",no:"No",
+s3:"Settings",dir:"Reading mode",manga:"Manga",comic:"Comics",webtoon:"Webtoon",dirRtl:"Right to left, Japanese style",dirLtr:"Left to right",dirWeb:"Vertical strip cut screen by screen, between panels",
+spread:"Double pages",split:"Split",rotate:"Rotate",both:"Rotate + split",fit:"Shrink",
+spreadHint_split:"Portrait: one half per screen, in reading order. Landscape: both halves side by side, the spread comes back together (if your e-reader shows 2 pages in landscape).",spreadHint_rotate:"The whole spread on one screen, turned sideways: rotate the e-reader to read it large.",spreadHint_both:"First the whole spread turned sideways, then its two halves: read it the way you like.",spreadHint_fit:"The whole spread shown small on one screen, nothing turned or cut.",
+crop:"Trim margins",cropHint:"Removes white borders for larger art",enhance:"Optimise for e-ink",enhanceHint:"Greyscale, contrast and deeper blacks",
+color:"Keep colour",colorOn:"Your e-reader has a colour screen",colorOff:"Your e-reader is black and white",
+fmt:"Format",auto:"Auto",fmtHint:"Recommended for your e-reader: {0}",
+maxSize:"Max size per file",none:"None",maxHint:"Larger books are cut into equal parts. Auto: {0}",maxHintNone:"The book stays in one file whatever its size",part:"part {0} of {1}",parts:"{0} parts",
+convert:"Convert",convertN:"Convert {0} book(s)",converting:"Converting… {0}/{1}",privacy:"Everything happens in your browser: your files are never uploaded.",
+preview:"Preview",portrait:"Portrait",landscape:"Landscape",pvEmpty:"Add a manga to see exactly how it looks on your e-reader.",screen:"Screen {0}",
+ready:"Ready",download:"Download",reading:"Reading…",skipped:"{0} unreadable image(s) skipped",remove:"Remove",
+saved:"File saved",declined:"Save cancelled",dlUnavailable:"Downloading isn't available here.",noImages:"No images found in {0}",
+devInfo:"{0} · {1} × {2} px",
+how_Kobo:"Plug your Kobo in over USB and copy the .kepub.epub file onto it. It shows up in your library after ejecting.",
+how_Kindle:"Send the EPUB with Send to Kindle (amazon.com/sendtokindle). Comic rendering through Amazon still needs testing in this prototype.",
+how_PocketBook:"Plug your PocketBook in over USB and copy the EPUB into the Books folder.",how_Tolino:"Plug your Tolino in over USB and copy the EPUB onto it.",
+how_Boox:"Copy the EPUB or CBZ into the Books folder and open it with NeoReader.",how_Nook:"Plug your Nook in over USB and copy the EPUB into My Files/Books.",
+how_other:"Copy the file onto your e-reader over USB.",howTitle:"Put it on your e-reader",
+merge:"Combine into one book",mergeHint:"Volumes follow each other in list order, with a table of contents to jump between them",mergeTitle:"Combined book title",up:"Move up",down:"Move down",pause:"Pause",resume:"Resume",stop:"Stop",stopped:"Stopped",queued:"Waiting",working:"Working…",paused:"Paused",done:"Done",results:"Your files are ready",downloadAll:"Download all (.zip)",stale:"You changed something since: convert again to update.",readingFile:"Reading {0}…",badArchive:"Couldn't read {0}. The archive may be damaged or password-protected.",progress:"{0} · page {1} of {2}",zipName:"manga",
+spreadBadge:"Double page",noSpread:"No double page found near the start of this volume.",order:"Reading order: no. 1 first, then 2… Reorder with ↑ ↓.",
+saveAs:"Save…",saveAllDesk:"Save all to a folder…",savedN:"{0} file(s) saved",sendTo:"Send to {0}",sendAll:"Send all to {0}",readerFound:"{0} plugged in ({1})",readerReady:"You can send your files straight to it.",readerWait:"Convert your manga, then send them straight to it.",kindleUsb:"Kindles don't open EPUBs copied over USB: send the file with Send to Kindle (amazon.com/sendtokindle).",sent:"{0} file(s) sent to {1}",sendFail:"Couldn't send: {0}",eject:"Eject",ejected:"{0} ejected, you can unplug it",ejectFail:"Couldn't eject: eject it from Finder or Explorer",
+foot:"Prototype. Formats: KEPUB (Kobo), fixed-layout EPUB (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ."},
+es:{tagline:"Tus mangas, listos para tu e-reader.",sub:"Suelta tus capítulos, elige tu e-reader y listo. Un paso de página es una página real, dobles páginas bien tratadas, sentido de lectura correcto.",
+s1:"Tus archivos",drop:"Suelta aquí CBZ, CBR, ZIP, RAR, 7z, carpetas o imágenes",pickFiles:"Elegir archivos",pickFolder:"Elegir una carpeta",pages:"{0} páginas",books:"{0} libro(s)",
+s2:"Tu e-reader",custom:"Otro",customName:"A medida",w:"Ancho (px)",h:"Alto (px)",colorDev:"Pantalla a color",yes:"Sí",no:"No",
+s3:"Ajustes",dir:"Modo de lectura",manga:"Manga",comic:"Cómic",webtoon:"Webtoon",dirRtl:"De derecha a izquierda, estilo japonés",dirLtr:"De izquierda a derecha",dirWeb:"Tira vertical cortada pantalla a pantalla, entre viñetas",
+spread:"Páginas dobles",split:"Cortar",rotate:"Girar",both:"Girar + cortar",fit:"Reducir",
+spreadHint_split:"Vertical: una mitad por pantalla, en orden de lectura. Horizontal: las dos mitades lado a lado y la doble página se recompone (si tu e-reader muestra 2 páginas en horizontal).",spreadHint_rotate:"La doble página entera en una pantalla, girada: gira el e-reader para leerla en grande.",spreadHint_both:"Primero la doble página entera girada, luego sus dos mitades: lees como prefieras.",spreadHint_fit:"La doble página entera en pequeño en una pantalla, sin girar ni cortar.",
+crop:"Recortar márgenes",cropHint:"Quita los bordes blancos para dibujos más grandes",enhance:"Optimizar para tinta electrónica",enhanceHint:"Escala de grises, contraste y negros más profundos",
+color:"Mantener el color",colorOn:"Tu e-reader tiene pantalla a color",colorOff:"Tu e-reader es en blanco y negro",
+fmt:"Formato",auto:"Auto",fmtHint:"Recomendado para tu e-reader: {0}",
+maxSize:"Tamaño máx. por archivo",none:"Ninguno",maxHint:"Si es mayor, el libro se corta en partes iguales. Auto: {0}",maxHintNone:"El libro queda en un solo archivo, sea cual sea su tamaño",part:"parte {0} de {1}",parts:"{0} partes",
+convert:"Convertir",convertN:"Convertir {0} libro(s)",converting:"Convirtiendo… {0}/{1}",privacy:"Todo ocurre en tu navegador: tus archivos no se envían a ningún sitio.",
+preview:"Vista previa",portrait:"Vertical",landscape:"Horizontal",pvEmpty:"Añade un manga para ver cómo queda en tu e-reader.",screen:"Pantalla {0}",
+ready:"Listo",download:"Descargar",reading:"Leyendo…",skipped:"{0} imagen(es) ilegible(s) omitida(s)",remove:"Quitar",
+saved:"Archivo guardado",declined:"Guardado cancelado",dlUnavailable:"La descarga no está disponible aquí.",noImages:"No hay imágenes en {0}",
+devInfo:"{0} · {1} × {2} px",
+how_Kobo:"Conecta tu Kobo por USB y copia el archivo .kepub.epub. Aparece en tu biblioteca al expulsarla.",
+how_Kindle:"Envía el EPUB con Send to Kindle (amazon.com/sendtokindle). El resultado para cómics vía Amazon aún está por probar en este prototipo.",
+how_PocketBook:"Conecta tu PocketBook por USB y copia el EPUB en la carpeta Books.",how_Tolino:"Conecta tu Tolino por USB y copia el EPUB.",
+how_Boox:"Copia el EPUB o CBZ en la carpeta Books y ábrelo con NeoReader.",how_Nook:"Conecta tu Nook por USB y copia el EPUB en My Files/Books.",
+how_other:"Copia el archivo a tu e-reader por USB.",howTitle:"Pasarlo a tu e-reader",
+merge:"Unir en un solo libro",mergeHint:"Los tomos se suceden en el orden de la lista, con un índice para saltar entre ellos",mergeTitle:"Título del libro unido",up:"Subir",down:"Bajar",pause:"Pausa",resume:"Reanudar",stop:"Detener",stopped:"Detenido",queued:"En espera",working:"Procesando…",paused:"En pausa",done:"Terminado",results:"Tus archivos listos",downloadAll:"Descargar todo (.zip)",stale:"Has cambiado algo desde entonces: vuelve a convertir para actualizar.",readingFile:"Leyendo {0}…",badArchive:"No se pudo leer {0}. El archivo puede estar dañado o protegido con contraseña.",progress:"{0} · página {1} de {2}",zipName:"mangas",
+spreadBadge:"Página doble",noSpread:"No se encontró ninguna página doble al principio de este tomo.",order:"Orden de lectura: primero el n.º 1, luego el 2… Cambia el orden con ↑ ↓.",
+saveAs:"Guardar…",saveAllDesk:"Guardar todo en una carpeta…",savedN:"{0} archivo(s) guardado(s)",sendTo:"Enviar al {0}",sendAll:"Enviar todo al {0}",readerFound:"{0} conectado ({1})",readerReady:"Puedes enviar tus archivos directamente.",readerWait:"Convierte tus mangas y podrás enviarlos directamente.",kindleUsb:"Los Kindle no abren EPUB copiados por cable: envía el archivo con Send to Kindle (amazon.com/sendtokindle).",sent:"{0} archivo(s) enviado(s) al {1}",sendFail:"No se pudo enviar: {0}",eject:"Expulsar",ejected:"{0} expulsado, ya puedes desconectarlo",ejectFail:"No se pudo expulsar: hazlo desde el Finder o el Explorador",
+foot:"Prototipo. Formatos: KEPUB (Kobo), EPUB de maquetación fija (Kindle vía Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ."}
+};
+const LANGS=[['fr','FR'],['en','EN'],['es','ES']];
+const store={get(k,d){try{const v=localStorage.getItem('koma.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('koma.'+k,JSON.stringify(v))}catch(e){}}};
+let lang=store.get('lang',(navigator.language||'fr').slice(0,2));if(!I18N[lang])lang='en';
+const t=(k,...a)=>{let s=I18N[lang][k]??I18N.en[k]??k;a.forEach((v,i)=>s=s.replace('{'+i+'}',v));return s};
+
+/* ---------- devices ---------- */
+const DEV=[
+ {b:'Kobo',f:'kepub',m:[['Clara BW / HD / 2E',1072,1448],['Clara Colour',1072,1448,1],['Libra 2 / H2O',1264,1680],['Libra Colour',1264,1680,1],['Sage',1440,1920],['Elipsa 2E',1404,1872]]},
+ {b:'Kindle',f:'epub',m:[['Kindle (2022+)',1072,1448],['Paperwhite (2021)',1236,1648],['Paperwhite (2024)',1264,1680],['Colorsoft',1264,1680,1],['Oasis',1264,1680],['Scribe',1860,2480]]},
+ {b:'PocketBook',f:'epub',m:[['Verse / Verse Pro',1072,1448],['Era',1264,1680],['Era Color',1264,1680,1],['InkPad 4',1404,1872],['InkPad Color 3',1404,1872,1]]},
+ {b:'Tolino',f:'epub',m:[['Shine 4 / 5',1072,1448],['Vision 6',1264,1680],['Epos 3',1404,1872]]},
+ {b:'Boox',f:'epub',m:[['Go 6 / Poke 5',1072,1448],['Page / Leaf 3',1264,1680],['Go Color 7',1264,1680,1],['Note Air',1404,1872]]},
+ {b:'Nook',f:'epub',m:[['GlowLight 4',1072,1448],['GlowLight 4 Plus',1404,1872]]},
+ {b:'other',f:'epub',m:[]}
+];
+
+/* ---------- state ---------- */
+const S=Object.assign({brand:'Kobo',model:2,cw:1264,ch:1680,cc:0,dir:'rtl',spread:'split',crop:true,enh:true,col:false,fmt:'auto',max:'auto'},store.get('opts',{}));
+const books=[];let busy=false,ori='p',pvN=0,uid=0,paused=false,stopReq=false,fresh=false,results=[],merge=false;
+const save=()=>{const {brand,model,cw,ch,cc,dir,spread,crop,enh,col,fmt,max}=S;store.set('opts',{brand,model,cw,ch,cc,dir,spread,crop,enh,col,fmt,max})};
+/* Auto limit: Send to Kindle accepts up to 200 MB; Kobo and others choke on very large fixed-layout books, 500 MB stays safe. */
+const autoMax=()=>dev().brand==='Kindle'?200:500;
+const maxMB=()=>S.max==='auto'?autoMax():+S.max;
+const mbLabel=v=>v>=1000?(v/1000)+(lang==='en'?' GB':' Go'):v+(lang==='en'?' MB':' Mo');
+function dev(){const g=DEV.find(d=>d.b===S.brand)||DEV[0];
+ if(g.b==='other')return{brand:'other',name:t('customName'),w:+S.cw||1264,h:+S.ch||1680,color:!!+S.cc,f:'epub'};
+ const m=g.m[Math.min(S.model,g.m.length-1)];return{brand:g.b,name:g.b+' '+m[0],w:m[1],h:m[2],color:!!m[3],f:g.f}}
+const fmtOf=()=>S.fmt==='auto'?dev().f:S.fmt;
+const useColor=()=>dev().color&&S.col;
+
+/* ---------- input ---------- */
+const IMG=/\.(jpe?g|jpe|jfif|png|webp|gif|bmp|avif)$/i, ARC=/\.(cbz|cbr|cb7|zip|rar|7z)$/i, NOTIMG=/\.(xml|txt|json|nfo|html?|db|ini|url|md|pdf|sfv|nzb)$/i;
+const ok=n=>!/(^|\/)(__MACOSX|\.)/.test(n.replace(/^(\.\/)+/,''));
+const nsort=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+/* Pick image entries; if none have an image extension (some scans ship without), try every non-text file: unreadable ones are skipped later. */
+const pickImages=list=>{let out=list.filter(p=>ok(p.name)&&IMG.test(p.name));if(!out.length)out=list.filter(p=>ok(p.name)&&!NOTIMG.test(p.name)&&p.size>2048);return out.sort(nsort)};
+async function zipPages(blob,prefix=''){const z=await JSZip.loadAsync(blob),all=[];
+ z.forEach((p,e)=>{if(!e.dir)all.push({name:prefix+p,size:e._data&&e._data.uncompressedSize||1e4,get:()=>e.async('blob')})});return pickImages(all)}
+/* libarchive (WebAssembly, shipped next to the page) reads RAR, RAR5, 7z and ZIPs JSZip rejects. */
+let LA=null;
+const la=()=>LA||(LA=import('./vendor/libarchive.js').then(m=>{m.Archive.init({workerUrl:new URL('./vendor/worker-bundle.js',document.baseURI).href});return m.Archive}).catch(e=>{LA=null;throw e}));
+/* Extract the whole archive once on first use (per-file extraction re-reads the archive each time, very slow on solid RARs). */
+async function laPages(blob,prefix=''){const A=await la(),file=blob instanceof File?blob:new File([blob],'archive'),arc=await A.open(file),arr=await arc.getFilesArray();
+ let all=null;const files=()=>all||(all=arc.extractFiles().then(()=>arc.getFilesArray()).then(l=>new Map(l.map(x=>[x.path+x.file.name,x.file]))));
+ return pickImages(arr.map(x=>{const key=x.path+x.file.name;return{name:prefix+key,size:x.file.size,get:async()=>(await files()).get(key)}}))}
+async function archivePages(blob,prefix=''){const h=new Uint8Array(await blob.slice(0,4).arrayBuffer());let pages=[];
+ if(h[0]===0x50&&h[1]===0x4b){try{pages=await zipPages(blob,prefix)}catch(e){}}
+ if(!pages.length){try{pages=await laPages(blob,prefix)}catch(e){console.warn(e);if(!pages.length)throw e}}
+ return pages}
+const base=n=>n.split('/').pop().replace(ARC,'').replace(/[_]+/g,' ').trim();
+async function addBook(title,pages){if(!pages.length){toast(t('noImages',title));return}
+ books.push({id:++uid,title,pages,prog:0,warn:0,thumb:null,state:'idle'});fresh=false;pvN=0;cache.reset();renderBooks();thumb(books[books.length-1]);refreshPv()}
+const fsort=(a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,undefined,{numeric:true,sensitivity:'base'});
+async function fromFiles(list){list=[...list].sort(fsort);const loose=[];
+ for(const f of list){if(ARC.test(f.name)){toast(t('readingFile',f.name));try{await addBook(base(f.name),await archivePages(f))}catch(e){toast(t('badArchive',f.name))}}
+  else if(IMG.test(f.name))loose.push({name:f.webkitRelativePath||f.name,get:async()=>f})}
+ if(loose.length){const groups={};for(const p of loose){const k=p.name.includes('/')?p.name.split('/')[0]:'Images';(groups[k]=groups[k]||[]).push(p)}
+  for(const k in groups)await addBook(k,groups[k].sort(nsort))}}
+/* A folder is one book; each chapter (sub-folder or archive inside) gets a table-of-contents entry. */
+async function fromDir(list){const groups={};
+ for(const f of list){const top=(f.webkitRelativePath||f.name).split('/')[0];(groups[top]=groups[top]||[]).push(f)}
+ for(const k of Object.keys(groups).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))){const fs=groups[k].sort(fsort);let pages=[],lastDir='';
+  for(const f of fs){const p=f.webkitRelativePath;if(!ok(p))continue;
+   if(IMG.test(p)){const dir=p.slice(0,p.lastIndexOf('/')),pg={name:p,get:async()=>f};if(dir!==lastDir){lastDir=dir;if(dir.includes('/'))pg.mark=dir.split('/').pop()}pages.push(pg)}
+   else if(ARC.test(p)){toast(t('readingFile',f.name));try{const ps=await archivePages(f,p+'/');if(ps.length)ps[0].mark=base(p);pages=pages.concat(ps)}catch(e){toast(t('badArchive',f.name))}}}
+  await addBook(k,pages)}}
+function readEntry(e,path){return new Promise(res=>{
+ if(e.isFile)e.file(f=>{Object.defineProperty(f,'webkitRelativePath',{value:path+f.name});res([f])},()=>res([]));
+ else{const r=e.createReader(),all=[];const next=()=>r.readEntries(async es=>{if(!es.length){const nested=await Promise.all(all.map(x=>readEntry(x,path+e.name+'/')));res(nested.flat())}else{all.push(...es);next()}},()=>res([]));next()}})}
+async function onDrop(ev){ev.preventDefault();$('#drop').classList.remove('on');
+ const items=[...(ev.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+ if(!items.length)return fromFiles([...ev.dataTransfer.files]);
+ const files=[],dirs=[];for(const e of items){if(e.isDirectory)dirs.push(...await readEntry(e,''));else files.push(...await readEntry(e,''))}
+ for(const f of files)Object.defineProperty(f,'webkitRelativePath',{value:''});
+ if(files.length)await fromFiles(files);if(dirs.length)await fromDir(dirs)}
+
+/* ---------- image pipeline ---------- */
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+async function loadImg(blob){try{return await createImageBitmap(blob)}catch(e){const u=URL.createObjectURL(blob);try{const im=new Image();im.src=u;await im.decode();return im}finally{URL.revokeObjectURL(u)}}}
+function toCanvas(img){const k=Math.min(1,3600/Math.max(img.width,img.height));const c=mk(img.width*k,img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close&&img.close();return c}
+function cropBox(c){const sw=240,sh=Math.max(8,Math.round(c.height*sw/c.width));const s=mk(sw,sh),x=s.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0,sw,sh);
+ const d=x.getImageData(0,0,sw,sh).data,ink=i=>(d[i]*77+d[i+1]*150+d[i+2]*29)>>8<215;
+ const row=y=>{let n=0;for(let i=0;i<sw;i++)if(ink((y*sw+i)*4))n++;return n>sw*.008};
+ const col=xx=>{let n=0;for(let y=0;y<sh;y++)if(ink((y*sw+xx)*4))n++;return n>sh*.008};
+ let T=0,B=sh-1,L=0,R=sw-1;while(T<B&&!row(T))T++;while(B>T&&!row(B))B--;while(L<R&&!col(L))L++;while(R>L&&!col(R))R--;
+ const m=.12;T=Math.min(T,sh*m);B=Math.max(B,sh*(1-m));L=Math.min(L,sw*m);R=Math.max(R,sw*(1-m));
+ T=Math.max(0,T-2);L=Math.max(0,L-2);B=Math.min(sh-1,B+2);R=Math.min(sw-1,R+2);
+ const fx=c.width/sw,fy=c.height/sh;return{x:Math.floor(L*fx),y:Math.floor(T*fy),w:Math.ceil((R-L+1)*fx),h:Math.ceil((B-T+1)*fy)}}
+function region(c,r){const o=mk(r.w,r.h);o.getContext('2d').drawImage(c,r.x,r.y,r.w,r.h,0,0,r.w,r.h);return o}
+function rotate(c,cw){const o=mk(c.height,c.width),x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(cw?Math.PI/2:-Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
+function fit(c,W,H){const k=Math.min(W/c.width,H/c.height),dw=Math.round(c.width*k),dh=Math.round(c.height*k);let s=c;
+ while(s.width*.5>dw){const h=mk(s.width*.5,s.height*.5),x=h.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,h.width,h.height);s=h}
+ const o=mk(W,H),x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(s,Math.round((W-dw)/2),Math.round((H-dh)/2),dw,dh);return o}
+function tone(c,gray,enh){if(!gray&&!enh)return;const x=c.getContext('2d',{willReadFrequently:true}),im=x.getImageData(0,0,c.width,c.height),d=im.data;let lo=0,hi=255;
+ if(enh){const h=new Uint32Array(256);for(let p=0;p<d.length;p+=4)h[(d[p]*77+d[p+1]*150+d[p+2]*29)>>8]++;const cut=d.length/4*.004;let a=0;
+  for(lo=0;lo<254&&(a+=h[lo])<cut;lo++);a=0;for(hi=255;hi>1&&(a+=h[hi])<cut;hi--);lo=Math.min(lo,70);hi=Math.max(hi,185)}
+ const L=new Uint8ClampedArray(256);for(let v=0;v<256;v++){let y=Math.min(1,Math.max(0,(v-lo)/(hi-lo)));if(enh)y=Math.pow(y,1.2);L[v]=Math.round(y*255)}
+ for(let p=0;p<d.length;p+=4){if(gray){d[p]=d[p+1]=d[p+2]=L[(d[p]*77+d[p+1]*150+d[p+2]*29)>>8]}else{d[p]=L[d[p]];d[p+1]=L[d[p+1]];d[p+2]=L[d[p+2]]}}
+ x.putImageData(im,0,0)}
+async function processPage(blob){const D=dev(),rtl=S.dir==='rtl';let c=toCanvas(await loadImg(blob));
+ if(S.crop)c=region(c,cropBox(c));
+ let parts=[c];const wide=c.width>c.height*1.05;
+ /* half=1/2: the two halves of a double page, in reading order; they must share one landscape spread.
+    center: a whole double page (rotated or shrunk) stands alone. */
+ if(wide){const half=w=>region(c,{x:w?Math.floor(c.width/2):0,y:0,w:Math.ceil(c.width/2),h:c.height});
+  const halves=rtl?[half(1),half(0)]:[half(0),half(1)],rot=rotate(c,!rtl);halves[0].half=1;halves[1].half=2;rot.center=true;c.center=true;
+  parts=S.spread==='split'?halves:S.spread==='rotate'?[rot]:S.spread==='both'?[rot,...halves]:[c]}
+ return parts.map(p=>{const o=fit(p,D.w,D.h);tone(o,!useColor(),S.enh);o.half=p.half;o.center=p.center;o.spread=wide;return o})}
+const encode=c=>new Promise(r=>c.toBlob(r,'image/jpeg',useColor()?.9:.85));
+
+/* Every book becomes a stream of finished screens. Manga/BD: page by page.
+   Webtoon: images are stacked into one strip at screen width, then cut one screen at a time,
+   preferably inside a blank gutter between panels; otherwise a hard cut with a small overlap. */
+async function* screensOf(b,st){
+ const marks=st.marks||(st.marks=[]);st.n=st.n|0;
+ if(S.dir!=='webtoon'){for(let i=0;i<b.pages.length;i++){const p=b.pages[i];if(p.skip&&p.skip()){st.i=i+1;continue}if(p.mark)marks.push({t:p.mark,at:st.n});
+  let parts=null;try{parts=await processPage(await p.get())}catch(e){st.warn++}st.i=i+1;if(parts)for(const c of parts){st.n++;yield c}}return}
+ const D=dev(),W=D.w,H=D.h,CH=1200,cap=H+CH+64,cx=c=>c.getContext('2d',{willReadFrequently:true});
+ let buf=mk(W,cap),alt=mk(W,cap),bh=0;
+ const quiet=(d,row)=>{let mn=255,mx=0;for(let x=0;x<W;x+=3){const i=(row*W+x)*4,v=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;if(v<mn)mn=v;if(v>mx)mx=v;if(mx-mn>20)return false}return true};
+ const shift=n=>{const a=cx(alt);a.clearRect(0,0,W,cap);if(bh>n)a.drawImage(buf,0,n,W,bh-n,0,0,W,bh-n);[buf,alt]=[alt,buf];bh=Math.max(0,bh-n)};
+ const trim=()=>{if(!bh)return;const n=Math.min(bh,H),d=cx(buf).getImageData(0,0,W,n).data;let y=0;while(y<n&&quiet(d,y))y++;if(y>=bh)bh=0;else if(y>12)shift(y-8)};
+ const out=h=>{const o=mk(W,H),x=o.getContext('2d'),d=cx(buf).getImageData(0,Math.max(0,h-1),W,1).data;let r=0,g=0,bl=0,n=0;
+  for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];bl+=d[i+2];n++}x.fillStyle=`rgb(${r/n|0},${g/n|0},${bl/n|0})`;x.fillRect(0,0,W,H);
+  x.drawImage(buf,0,0,W,h,0,0,W,h);tone(o,!useColor(),S.enh);st.n++;return o};
+ function* drain(final){while(true){trim();
+  if(bh>=H){const y0=Math.floor(H*.55),d=cx(buf).getImageData(0,y0,W,H-y0).data;let cut=0,run=0,top=0;
+   for(let y=H-1-y0;y>=0;y--){if(quiet(d,y)){if(!run)top=y;if(++run>=4){cut=y0+top+1;break}}else run=0}
+   if(cut){yield out(cut);shift(cut)}else{yield out(H);shift(H-Math.round(H*.05))}}
+  else if(final&&bh>H*.04){yield out(bh);bh=0}else return}}
+ for(let i=0;i<b.pages.length;i++){const p=b.pages[i];if(p.skip&&p.skip()){st.i=i+1;continue}if(p.mark)marks.push({t:p.mark,at:st.n});
+  let img=null;try{img=await loadImg(await p.get())}catch(e){st.warn++}
+  if(img){const k=W/img.width;
+   for(let sy=0;sy<img.height;){const sh=Math.min(Math.ceil(CH/k),img.height-sy),dh=Math.round((sy+sh)*k)-Math.round(sy*k);
+    const x=cx(buf);x.imageSmoothingQuality='high';x.drawImage(img,0,sy,img.width,sh,0,bh,W,dh);bh+=dh;sy+=sh;yield* drain(false)}
+   img.close&&img.close()}
+  st.i=i+1}
+ yield* drain(true)}
+
+/* ---------- preview ---------- */
+const cache={sig:'',screens:[],urls:[],it:null,done:false,lock:Promise.resolve(),reset(){this.urls.forEach(u=>URL.revokeObjectURL(u));this.sig='';this.screens=[];this.urls=[];this.it=null;this.done=false}};
+const sig=()=>JSON.stringify([books[0]&&books[0].id,dev(),S.dir,S.spread,S.crop,S.enh,useColor()]);
+let pvJob=0;
+function screensUpTo(n){return cache.lock=cache.lock.then(async()=>{const b=books[0];if(!b)return;
+ if(cache.sig!==sig()){cache.reset();cache.sig=sig();cache.it=screensOf(b,{warn:0,i:0})}const s0=cache.sig,it=cache.it;
+ while(!cache.done&&cache.screens.length<=n){const r=await it.next();if(cache.sig!==s0)return;if(r.done){cache.done=true;break}
+  const u=URL.createObjectURL(await encode(r.value));cache.urls.push(u);cache.screens.push({u,spread:!!r.value.spread,half:r.value.half})}}).catch(()=>{})}
+async function refreshPv(){const job=++pvJob,D=dev(),box=$('#dev');const land=ori==='l';box.classList.toggle('land',land);
+ const maxH=Math.min(520,window.innerHeight*.6),maxW=Math.min(380,$('.pv').clientWidth-60);
+ let sw,sh;if(!land){sh=Math.min(maxH,maxW*D.h/D.w);sw=sh*D.w/D.h}else{const totW=Math.min($('.pv').clientWidth-80,520);sw=totW/2;sh=sw*D.h/D.w}
+ const scr=u=>`<div class="scr" style="width:${sw|0}px;height:${sh|0}px">${u?`<img alt="" src="${u}">`:`<div class="ph">${esc(t('pvEmpty'))}</div>`}</div>`;
+ $('#devInfo').textContent=t('devInfo',D.name,D.w,D.h);
+ if(!books.length){$('#pvBadge').hidden=true;box.innerHTML=land?scr()+scr(''):scr();$('#pos').textContent='–';$('#prev').disabled=$('#next').disabled=true;return}
+ const step=land?2:1;await screensUpTo(pvN+step);if(job!==pvJob)return;
+ if(pvN>=cache.screens.length)pvN=Math.max(0,cache.screens.length-step);
+ const A=cache.screens[pvN],B=cache.screens[pvN+1],a=A&&A.u,b=B&&B.u;
+ $('#pvBadge').hidden=!(A&&A.spread||land&&B&&B.spread);
+ box.innerHTML=land?(S.dir==='rtl'?scr(b)+scr(a):scr(a)+scr(b)):scr(a);
+ if(land&&!b)box.querySelectorAll('.ph').forEach(p=>p.textContent='');
+ $('#pos').textContent=t('screen',land&&b?(pvN+1)+'–'+(pvN+2):pvN+1);
+ $('#prev').disabled=pvN===0;$('#next').disabled=pvN+step>=cache.screens.length&&cache.done}
+
+/* Show the first double page so each spread mode can be seen at work (looks through up to ~200 screens). */
+async function jumpSpread(){if(!books.length||S.dir==='webtoon')return;let want=0;
+ while(true){await screensUpTo(want);const k=cache.screens.findIndex(x=>x.spread);if(k>=0){pvN=k;break}
+  if(cache.done||cache.screens.length>200){toast(t('noSpread'));break}want=cache.screens.length+3}
+ refreshPv()}
+
+/* ---------- EPUB / CBZ ---------- */
+const xml=s=>esc(s);
+function uuid(){return crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+async function buildEpub(title,imgs,toc){toc=toc&&toc.length?toc:[{t:title,i:0}];const D=dev(),W=D.w,H=D.h,rtl=S.dir==='rtl',web=S.dir==='webtoon',z=new JSZip(),id=uuid(),pad=i=>String(i+1).padStart(4,'0');
+ z.file('mimetype','application/epub+zip',{compression:'STORE'});
+ z.file('META-INF/container.xml','<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+ z.file('OEBPS/style.css',`@page{margin:0}html,body{margin:0;padding:0;width:${W}px;height:${H}px;overflow:hidden;background:#fff}img{display:block;width:${W}px;height:${H}px;margin:0}`);
+ let man='',spine='';
+ /* Landscape pairing: in a manga the right page comes first. Halves of a double page are pinned to their sides
+    so they always meet; ordinary pages alternate from there; the cover and whole double pages stand alone. */
+ const first=rtl?'right':'left',other=rtl?'left':'right';let exp=first;
+ const sideOf=(b,i)=>{if(i===0||b.center){exp=first;return'rendition:page-spread-center'}
+  if(b.half===1){exp=other;return'page-spread-'+first}if(b.half===2){exp=first;return'page-spread-'+other}
+  const s=exp;exp=exp===first?other:first;return'page-spread-'+s};
+ imgs.forEach((b,i)=>{const n=pad(i);z.file(`OEBPS/Images/p${n}.jpg`,b,{compression:'STORE'});
+  z.file(`OEBPS/Text/p${n}.xhtml`,`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${n}</title><meta name="viewport" content="width=${W}, height=${H}"/><link rel="stylesheet" type="text/css" href="../style.css"/></head><body><div><img src="../Images/p${n}.jpg" alt="" width="${W}" height="${H}"/></div></body></html>`);
+  man+=`<item id="i${n}" href="Images/p${n}.jpg" media-type="image/jpeg"${i?'':' properties="cover-image"'}/><item id="p${n}" href="Text/p${n}.xhtml" media-type="application/xhtml+xml"/>`;
+  const side=sideOf(b,i);
+  spine+=`<itemref idref="p${n}"${web?'':` properties="${side}"`}/>`});
+ const now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+ z.file('OEBPS/content.opf',`<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" prefix="rendition: http://www.idpf.org/vocab/rendition/#">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:${id}</dc:identifier><dc:title>${xml(title)}</dc:title><dc:language>${lang}</dc:language>
+<meta property="dcterms:modified">${now}</meta><meta property="rendition:layout">pre-paginated</meta><meta property="rendition:orientation">auto</meta><meta property="rendition:spread">${web?'none':'landscape'}</meta>
+<meta name="cover" content="i0001"/><meta name="fixed-layout" content="true"/><meta name="original-resolution" content="${W}x${H}"/><meta name="book-type" content="comic"/>
+<meta name="primary-writing-mode" content="${rtl?'horizontal-rl':'horizontal-lr'}"/><meta name="zero-gutter" content="true"/><meta name="zero-margin" content="true"/><meta name="region-mag" content="false"/><meta name="orientation-lock" content="none"/>
+</metadata>
+<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>${man}</manifest>
+<spine toc="ncx"${rtl?' page-progression-direction="rtl"':''}>${spine}</spine></package>`);
+ const href=e=>`Text/p${pad(e.i)}.xhtml`;
+ z.file('OEBPS/nav.xhtml',`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${xml(title)}</title><meta name="viewport" content="width=${W}, height=${H}"/></head><body><nav epub:type="toc" id="toc"><ol>${toc.map(e=>`<li><a href="${href(e)}">${xml(e.t)}</a></li>`).join('')}</ol></nav></body></html>`);
+ z.file('OEBPS/toc.ncx',`<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="urn:uuid:${id}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>${xml(title)}</text></docTitle><navMap>${toc.map((e,k)=>`<navPoint id="n${k+1}" playOrder="${k+1}"><navLabel><text>${xml(e.t)}</text></navLabel><content src="${href(e)}"/></navPoint>`).join('')}</navMap></ncx>`);
+ return z.generateAsync({type:'blob',mimeType:'application/epub+zip',compression:'DEFLATE'})}
+async function buildCbz(title,imgs){const z=new JSZip();imgs.forEach((b,i)=>z.file(String(i+1).padStart(4,'0')+'.jpg',b));
+ z.file('ComicInfo.xml',`<?xml version="1.0" encoding="utf-8"?>\n<ComicInfo><Title>${xml(title)}</Title><PageCount>${imgs.length}</PageCount><Manga>${S.dir==='rtl'?'YesAndRightToLeft':'No'}</Manga></ComicInfo>`);
+ return z.generateAsync({type:'blob',compression:'STORE'})}
+
+/* ---------- convert & save ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* Default combined title: shared start of the titles + first–last volume, e.g. "One Piece T01–T03". */
+function autoTitle(){if(!books.length)return'manga';const a=books[0].title,z=books[books.length-1].title;let i=0;while(i<a.length&&i<z.length&&a[i].toLowerCase()===z[i].toLowerCase())i++;
+ let pre=a.slice(0,i);const sp=pre.lastIndexOf(' ');if(i<a.length&&sp>0)pre=pre.slice(0,sp);pre=pre.replace(/[\s\-–_.,(]+$/,'');
+ return pre.length>=3&&pre!==a?`${pre} ${a.slice(pre.length).trim()}–${z.slice(pre.length).trim()}`:a}
+const mergeTitle=()=>($('#mergeTitle').value.trim()||autoTitle());
+const safeName=s=>s.replace(/[\\/:*?"<>|]+/g,' ').trim()||'manga';
+/* One job per output book: every volume alone, or all of them chained when "combine" is on. */
+function jobs(){return merge&&books.length>1?[{title:mergeTitle(),src:books.slice()}]:books.map(b=>({title:b.title,src:[b]}))}
+async function convert(){if(busy||!books.length)return;busy=true;paused=false;stopReq=false;fresh=false;results=[];
+ const f=fmtOf(),ext=f==='kepub'?'.kepub.epub':f==='cbz'?'.cbz':'.epub',list=jobs();
+ books.forEach(b=>{b.prog=0;b.warn=0;b.state='queued'});renderBooks();renderResults();
+ for(const job of list){if(stopReq)break;const pages=[],spans=[];
+  for(const b of job.src){spans.push({b,o:pages.length,n:b.pages.length});
+   b.pages.forEach((p,i)=>pages.push({get:p.get,name:p.name,mark:job.src.length>1&&i===0?b.title:p.mark,skip:()=>b.removed||stopReq}))}
+  const st={warn:0,i:0,n:0,marks:[]},imgs=[];
+  const tick=()=>{let cur=null;for(const s of spans){const v=Math.min(1,Math.max(0,(st.i-s.o)/s.n));s.b.prog=v;setBar(s.b);
+    const ns=s.b.removed?s.b.state:(st.i>s.o?'working':'queued');if(v<1&&st.i>s.o)cur=s;if(ns!==s.b.state){s.b.state=ns;setState(s.b)}}
+   const c=cur||spans[spans.length-1];$('#ctlMsg').textContent=paused?t('paused'):t('progress',c.b.title,Math.min(c.n,Math.max(1,st.i-c.o)),c.n)};
+  tick();
+  for await(const c of screensOf({pages},st)){const bl=await encode(c);bl.half=c.half;bl.center=c.center;imgs.push(bl);tick();await sleep(0);
+   if(paused){tick();while(paused&&!stopReq)await sleep(150);tick()}if(stopReq)break}
+  if(stopReq)break;
+  if(job.src.length===1)job.src[0].warn=st.warn;tick();
+  if(imgs.length){const groups=splitBySize(imgs,maxMB()*1048576),n=groups.length;let start=0;
+   for(let k=0;k<n;k++){const len=groups[k].length,title=n>1?`${job.title} (${t('part',k+1,n)})`:job.title;
+    const toc=st.marks.filter((m,q,a)=>m.at>=start&&m.at<start+len&&!(a[q+1]&&a[q+1].at===m.at)).map(m=>({t:m.t,i:m.at-start}));
+    if(!toc.length||toc[0].i!==0)toc.unshift({t:title,i:0});
+    const blob=f==='cbz'?await buildCbz(title,groups[k]):await buildEpub(title,groups[k],toc);
+    results.push({blob,name:(n>1?`${safeName(job.title)} (${k+1}-${n})`:safeName(job.title))+ext});start+=len}}
+  job.src.forEach(b=>{if(!b.removed){b.state='done';setState(b)}});renderResults()}
+ books.forEach(b=>{if(b.state!=='done')b.state=stopReq?'stopped':'idle'});
+ busy=false;paused=false;fresh=!stopReq&&results.length>0;renderBooks();renderResults()}
+function renderResults(){$('#results').hidden=!results.length;
+ const rd=sendable();
+ $('#resList').innerHTML=results.map((o,k)=>`<li><span>${esc(o.name)}</span><small>${(o.blob.size/1048576).toFixed(1)} MB</small>${rd?`<button class="btn" data-send="${k}">${esc(t('sendTo',rd.brand))}</button>`:''}<button class="btn pri" data-r="${k}">${esc(t(desk?'saveAs':'download'))}</button></li>`).join('');renderReaders();renderGo()}
+async function downloadAll(){if(desk){const dir=await T.dialog.open({directory:true}).catch(()=>null);if(!dir)return;
+  try{for(const o of results)await writeFile(joinPath(dir,o.name),o.blob);toast(t('savedN',results.length))}catch(e){toast(String(e))}return}
+ if(results.length===1)return saveFile(results[0]);const z=new JSZip();
+ results.forEach(o=>z.file(o.name,o.blob,{compression:'STORE'}));saveFile({name:t('zipName')+'.zip',blob:await z.generateAsync({type:'blob',compression:'STORE'})})}
+/* Cut a book into n near-equal parts so none goes over the limit (3% kept for EPUB overhead). */
+function splitBySize(imgs,lim){const total=imgs.reduce((a,b)=>a+b.size,0);
+ const n=lim&&total>lim*.97?Math.ceil(total/(lim*.97)):1,target=total/n,groups=[[]];let cum=0;
+ for(const im of imgs){const g=groups[groups.length-1];if(g.length&&groups.length<n&&cum+im.size/2>target*groups.length)groups.push([]);groups[groups.length-1].push(im);cum+=im.size}
+ return groups}
+let dl=null;
+if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+/* ---------- desktop (Tauri) ---------- */
+const T=window.__TAURI__,desk=!!(T&&T.core);
+const joinPath=(...a)=>{const sep=a[0].includes('\\')&&!a[0].includes('/')?'\\':'/';return a.filter(Boolean).map((x,i)=>i?x.replace(/^[\\/]+/,''):x.replace(/[\\/]+$/,'')).join(sep)};
+async function writeFile(path,blob){await T.core.invoke('write_file',new Uint8Array(await blob.arrayBuffer()),{headers:{'x-path':encodeURIComponent(path)}})}
+let readers=[];
+/* Kindles read only MOBI/AZW3 over USB, so an EPUB copied by cable would not open: send those through Send to Kindle instead. */
+const sendable=()=>readers.find(r=>r.brand!=='Kindle')||null;
+async function pollReaders(){try{const r=await T.core.invoke('list_readers');if(JSON.stringify(r)!==JSON.stringify(readers)){readers=r;renderResults()}}catch(e){}}
+function renderReaders(){const bar=$('#readerBar');if(!desk||!readers.length){bar.hidden=true;return}bar.hidden=false;const r=readers[0],ok=r.brand!=='Kindle';
+ bar.innerHTML=`<b>${esc(t('readerFound',r.brand,r.name))}</b>${esc(ok?t(results.length?'readerReady':'readerWait'):t('kindleUsb'))}
+  <div class="row" style="justify-content:flex-start;margin-top:10px">${ok&&results.length>1?`<button class="btn pri" id="sendAll">${esc(t('sendAll',r.brand))}</button>`:''}<button class="btn" id="eject">${esc(t('eject'))}</button></div>`}
+async function sendTo(list){const r=sendable();if(!r)return;let n=0;
+ try{for(const o of list){await writeFile(joinPath(r.path,r.folder,o.name),o.blob);n++}toast(t('sent',n,r.brand))}catch(e){toast(t('sendFail',String(e)))}}
+if(desk){pollReaders();setInterval(pollReaders,3000);
+ document.addEventListener('click',async e=>{const s=e.target.closest('[data-send]');if(s)sendTo([results[+s.dataset.send]]);
+  if(e.target.closest('#sendAll'))sendTo(results);
+  if(e.target.closest('#eject')){const r=readers[0];if(r){try{await T.core.invoke('eject',{path:r.path});toast(t('ejected',r.brand));pollReaders()}catch(err){toast(t('ejectFail'))}}}})}
+async function saveFile(o){if(desk){try{const p=await T.dialog.save({defaultPath:o.name});if(!p)return;await writeFile(p,o.blob);toast(t('saved'))}catch(e){toast(String(e))}return}
+ if(dl){try{await dl.save({filename:o.name,data:o.blob});toast(t('saved'))}catch(e){toast(e&&e.code==='declined'?t('declined'):(e&&e.message)||t('dlUnavailable'))}return}
+ const a=document.createElement('a'),u=URL.createObjectURL(o.blob);a.href=u;a.download=o.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3200)}
+
+/* ---------- render ---------- */
+async function thumb(b){try{const c=toCanvas(await loadImg(await b.pages[0].get())),s=fit(c,88,120);b.thumb=s.toDataURL('image/jpeg',.7);renderBooks()}catch(e){}}
+function setBar(b){const el=document.querySelector(`[data-bar="${b.id}"]`);if(el)el.style.width=(b.prog*100).toFixed(1)+'%'}
+const stLabel=b=>b.state==='queued'?t('queued'):b.state==='working'?t(paused?'paused':'working'):b.state==='done'?'✓ '+t('done'):b.state==='stopped'?t('stopped'):'';
+function setState(b){const el=document.querySelector(`[data-st="${b.id}"]`);if(el){el.textContent=stLabel(b);el.className=b.state==='done'?'ok':''}}
+function renderBooks(){const n=books.length;$('#count').textContent=n?t('books',n):'';
+ const showNum=merge&&n>1;
+ $('#books').innerHTML=books.map((b,idx)=>`<li><div class="thumb">${b.thumb?`<img alt="" src="${b.thumb}">`:'<div class="ph"></div>'}${showNum?`<b class="num">${idx+1}</b>`:''}</div>
+  <div><input type="text" class="tt" value="${esc(b.title)}" data-title="${b.id}" aria-label="Title"><div class="meta"><span>${esc(t('pages',b.pages.length))}</span><span data-st="${b.id}" class="${b.state==='done'?'ok':''}">${esc(stLabel(b))}</span>${b.warn?`<span class="bad">${esc(t('skipped',b.warn))}</span>`:''}</div>
+  ${b.state&&b.state!=='idle'?`<div class="bar"><i data-bar="${b.id}" style="width:${b.prog*100}%"></i></div>`:''}</div>
+  <div class="acts">${n>1?`<button class="x" data-mv="-1" data-id="${b.id}" aria-label="${esc(t('up'))}" ${idx===0||busy?'disabled':''}>↑</button><button class="x" data-mv="1" data-id="${b.id}" aria-label="${esc(t('down'))}" ${idx===n-1||busy?'disabled':''}>↓</button>`:''}<button class="x" data-rm="${b.id}" aria-label="${esc(t('remove'))}">×</button></div></li>`).join('');
+ $('#mergeBox').hidden=n<2;$('#order').hidden=!showNum;$('#oMerge').checked=merge;$('#mergeTitleWrap').hidden=!merge;$('#mergeTitle').placeholder=autoTitle();renderGo()}
+function renderGo(){const g=$('#go');$('#ctl').hidden=!busy;g.hidden=busy;$('#pauseBtn').textContent=t(paused?'resume':'pause');
+ const dlMode=!busy&&fresh&&results.length>0;g.dataset.mode=dlMode?'dl':'conv';g.disabled=!busy&&!books.length;
+ g.textContent=dlMode?(results.length>1?t(desk?'saveAllDesk':'downloadAll'):t(desk?'saveAs':'download')):(books.length>1&&!merge?t('convertN',books.length):t('convert'));
+ $('#staleNote').hidden=busy||fresh||!results.length}
+function setSeg(sel,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===val)))}
+function renderDev(){const g=DEV.find(d=>d.b===S.brand)||DEV[0];
+ $('#brands').innerHTML=DEV.map(d=>`<button data-v="${d.b}" aria-pressed="${d.b===S.brand}">${esc(d.b==='other'?t('custom'):d.b)}</button>`).join('');
+ $('#models').innerHTML=g.m.map((m,i)=>`<button class="chip" data-m="${i}" aria-pressed="${i===S.model}"><b>${esc(m[0])}</b><span>${m[1]} × ${m[2]}${m[3]?' · '+esc(t('color').split(' ').pop()):''}</span></button>`).join('');
+ $('#models').hidden=g.b==='other';$('#custom').hidden=g.b!=='other';$('#cw').value=S.cw;$('#ch').value=S.ch;$('#cc').value=S.cc;
+ const D=dev();$('#oCol').disabled=!D.color;$('#oCol').checked=useColor();$('#colorHint').textContent=t(D.color?'colorOn':'colorOff');
+ $('#fmtHint').textContent=t('fmtHint',D.f.toUpperCase());
+ $('#how').innerHTML=`<b>${esc(t('howTitle'))}</b>${esc(t('how_'+D.brand))}`}
+/* Small picture of what each spread mode does: source double page -> screens of the e-reader. */
+function spreadPic(m){const rtl=S.dir!=='ltr',A=rtl?'2':'1',B=rtl?'1':'2',acc='var(--acc)';
+ const scr=(x,inner)=>`<g transform="translate(${x},4)"><rect width="30" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>${inner}</g>`;
+ const lbl=(x,y,v)=>`<text x="${x}" y="${y}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">${v}</text>`;
+ const src=`<g transform="translate(0,10)"><rect width="52" height="34" rx="3" fill="${acc}" opacity=".18" stroke="${acc}"/><line x1="26" y1="0" x2="26" y2="34" stroke="${acc}" stroke-dasharray="2 2"/>${lbl(13,21,A)}${lbl(39,21,B)}</g><path d="M60 27h16m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+ const half=v=>`<rect x="4" y="6" width="22" height="28" rx="2" fill="${acc}" opacity=".18" stroke="${acc}"/>${lbl(15,24,v)}`;
+ const rot=`<rect x="6" y="4" width="18" height="32" rx="2" fill="${acc}" opacity=".18" stroke="${acc}"/><line x1="6" y1="20" x2="24" y2="20" stroke="${acc}" stroke-dasharray="2 2"/>`;
+ const small=`<rect x="3" y="14" width="24" height="12" rx="1.5" fill="${acc}" opacity=".18" stroke="${acc}"/>`;
+ const body=m==='split'?scr(84,half('1'))+scr(120,half('2')):m==='rotate'?scr(84,rot):m==='both'?scr(84,rot)+scr(120,half('1'))+scr(156,half('2')):scr(84,small);
+ return `<svg width="200" height="48" viewBox="0 0 200 48">${src}${body}</svg>`}
+function renderOpts(){$('#spreadPic').innerHTML=spreadPic(S.spread);setSeg('#dirSeg',S.dir);setSeg('#spreadSeg',S.spread);setSeg('#fmtSeg',S.fmt);setSeg('#oriSeg',ori);setSeg('#maxSeg',String(S.max));
+ $$('#maxSeg button').forEach(b=>{if(/^\d+$/.test(b.dataset.v)&&+b.dataset.v)b.textContent=mbLabel(+b.dataset.v)});
+ $('#maxHint').textContent=S.max==='0'?t('maxHintNone'):t('maxHint',mbLabel(autoMax()));
+ $('#oCrop').checked=S.crop;$('#oEnh').checked=S.enh;$('#dirHint').textContent=t(S.dir==='rtl'?'dirRtl':S.dir==='webtoon'?'dirWeb':'dirLtr');
+ $('#optSpread').classList.toggle('off',S.dir==='webtoon');$('#optCrop').classList.toggle('off',S.dir==='webtoon');$('#spreadHint').textContent=t('spreadHint_'+S.spread)}
+function renderLang(){document.documentElement.lang=lang;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ $('#lang').innerHTML=LANGS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===lang}">${l}</button>`).join('')}
+function all(){renderLang();renderDev();renderOpts();renderBooks();refreshPv()}
+const changed=()=>{save();fresh=false;renderDev();renderOpts();renderBooks();refreshPv()};
+
+/* ---------- events ---------- */
+$('#lang').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){lang=v;store.set('lang',v);all()}});
+$('#brands').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!==S.brand){S.brand=v;S.model=0;pvN=0;changed()}});
+$('#models').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){S.model=+m.dataset.m;changed()}});
+['cw','ch','cc'].forEach(k=>$('#'+k).addEventListener('change',e=>{S[k]=+e.target.value;changed()}));
+const seg=(sel,key)=>$(sel).addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){S[key]=v;pvN=0;changed()}});
+seg('#dirSeg','dir');seg('#spreadSeg','spread');$('#spreadSeg').addEventListener('click',e=>{if(e.target.closest('button'))jumpSpread()});seg('#fmtSeg','fmt');seg('#maxSeg','max');
+$('#oriSeg').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){ori=v;renderOpts();refreshPv()}});
+$('#oCrop').addEventListener('change',e=>{S.crop=e.target.checked;changed()});
+$('#oEnh').addEventListener('change',e=>{S.enh=e.target.checked;changed()});
+$('#oCol').addEventListener('change',e=>{S.col=e.target.checked;changed()});
+$('#prev').addEventListener('click',()=>{pvN=Math.max(0,pvN-(ori==='l'?2:1));refreshPv()});
+$('#next').addEventListener('click',()=>{pvN+=ori==='l'?2:1;refreshPv()});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowRight')$((S.dir==='rtl')?'#prev':'#next').click();if(e.key==='ArrowLeft')$((S.dir==='rtl')?'#next':'#prev').click()});
+$('#pickF').addEventListener('click',e=>{e.preventDefault();$('#fileIn').click()});
+$('#pickD').addEventListener('click',e=>{e.preventDefault();$('#dirIn').click()});
+$('#fileIn').addEventListener('change',async e=>{await fromFiles([...e.target.files]);e.target.value=''});
+$('#dirIn').addEventListener('change',async e=>{await fromDir([...e.target.files]);e.target.value=''});
+const dz=$('#drop');['dragenter','dragover'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.add('on')}));
+dz.addEventListener('dragleave',e=>{if(!dz.contains(e.relatedTarget))dz.classList.remove('on')});dz.addEventListener('drop',onDrop);
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>{if(!dz.contains(e.target))onDrop(e)});
+$('#books').addEventListener('click',e=>{const r=e.target.closest('[data-rm]'),m=e.target.closest('[data-mv]');
+ if(r){const i=books.findIndex(x=>x.id==r.dataset.rm);if(i>-1){books[i].removed=true;books.splice(i,1);fresh=false;if(i===0){cache.reset();pvN=0}renderBooks();refreshPv()}}
+ if(m&&!busy){const i=books.findIndex(x=>x.id==m.dataset.id),j=i+(+m.dataset.mv);if(i>-1&&j>=0&&j<books.length){[books[i],books[j]]=[books[j],books[i]];fresh=false;if(i===0||j===0){cache.reset();pvN=0;refreshPv()}renderBooks()}}});
+$('#books').addEventListener('input',e=>{const id=e.target.dataset.title;if(id){const b=books.find(x=>x.id==id);if(b){b.title=e.target.value;fresh=false;renderGo()}}});
+$('#oMerge').addEventListener('change',e=>{merge=e.target.checked;fresh=false;renderBooks()});
+$('#mergeTitle').addEventListener('input',()=>{fresh=false;renderGo()});
+$('#go').addEventListener('click',()=>{$('#go').dataset.mode==='dl'?downloadAll():convert()});
+$('#pauseBtn').addEventListener('click',()=>{paused=!paused;renderGo();books.forEach(setState)});
+$('#stopBtn').addEventListener('click',()=>{stopReq=true;paused=false;renderGo()});
+$('#resList').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b&&results[+b.dataset.r])saveFile(results[+b.dataset.r])});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(refreshPv,150)});
+window.__koma={books,addBook,processPage,screensOf,buildEpub,splitBySize,S,convert,changed};
+all();
+}
+</script>
+</body>
+</html>
