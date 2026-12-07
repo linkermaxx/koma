@@ -32,9 +32,13 @@ Kobo, Kindle, PocketBook, Tolino, Boox, Nook : une page tournée = une vraie pag
 
 Koma est un convertisseur : il ne télécharge rien depuis Internet. À toi de l'utiliser avec des fichiers que tu as le droit de lire.
 
-## Installer
+## Utiliser
 
-Va dans [Releases](../../releases) et prends le fichier qui correspond à ton ordinateur :
+**Sans rien installer** : ouvre [linkermaxx.github.io/koma](https://linkermaxx.github.io/koma/) dans Chrome, Edge, Firefox ou Safari.
+Tout se passe dans ton navigateur, tes fichiers ne quittent pas ton ordinateur.
+
+**Appli de bureau** (en plus : envoi direct sur la liseuse branchée en USB) : 
+va dans [Releases](../../releases) et prends le fichier qui correspond à ton ordinateur :
 
 | Système | Fichier |
 |---|---|
@@ -109,7 +113,7 @@ It reads CBZ, CBR, ZIP, RAR, 7z, folders or images; writes KEPUB, fixed-layout E
 double-page spreads, vertical webtoons, margin trimming, e-ink contrast, merging volumes and splitting large books.
 Everything runs locally: no file is uploaded. The desktop app can send books straight to a USB-connected e-reader.
 
-Grab the installer for your system from [Releases](../../releases). On macOS the app is not notarised yet:
+Use it online at [linkermaxx.github.io/koma](https://linkermaxx.github.io/koma/), or grab the desktop app for your system from [Releases](../../releases). On macOS the app is not notarised yet:
 open *System Settings > Privacy & Security* and click **Open Anyway** (or run `xattr -cr /Applications/Koma.app`).
 Kindles don't open EPUBs copied over USB: use [Send to Kindle](https://www.amazon.com/sendtokindle).
 
