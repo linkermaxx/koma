@@ -1,0 +1,38 @@
+name: Bug / Problème
+description: Something doesn't work / Quelque chose ne marche pas
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+      description: What you did, what you expected, what you got. / Ce que tu as fait, ce que tu attendais, ce que tu as eu.
+    validations:
+      required: true
+  - type: input
+    id: reader
+    attributes:
+      label: E-reader / Liseuse
+      placeholder: Kobo Libra 2, Kindle Paperwhite 5…
+  - type: input
+    id: file
+    attributes:
+      label: Input file / Fichier d'entrée
+      description: Type, number of pages, size. Please don't attach copyrighted books. / Type, nombre de pages, taille. N'envoie pas de livre protégé.
+      placeholder: CBR, 180 pages, 120 MB
+  - type: dropdown
+    id: where
+    attributes:
+      label: Version
+      options:
+        - Web
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings / Réglages
+      description: Reading direction, double pages, format, size limit… / Sens de lecture, doubles pages, format, taille max…

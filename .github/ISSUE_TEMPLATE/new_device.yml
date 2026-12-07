@@ -1,0 +1,21 @@
+name: Add an e-reader / Ajouter une liseuse
+description: Your e-reader is missing or detected wrong / Ta liseuse manque ou est mal détectée
+labels: [device]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model / Modèle
+      placeholder: PocketBook Era Color
+    validations:
+      required: true
+  - type: input
+    id: res
+    attributes:
+      label: Screen resolution / Résolution de l'écran
+      placeholder: 1264 x 1680, colour / couleur
+  - type: textarea
+    id: usb
+    attributes:
+      label: USB (desktop app) / USB (appli de bureau)
+      description: Name of the drive when plugged in, and its top-level folders. / Nom du disque branché et dossiers à sa racine.

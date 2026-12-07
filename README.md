@@ -1,11 +1,19 @@
-<p align="center"><img src="app-icon.png" width="128" alt=""></p>
+<p align="center"><img src="src-tauri/app-icon.png" width="112" alt=""></p>
 
-# Koma
+<h1 align="center">Koma</h1>
+
+<p align="center">
+  <a href="https://github.com/linkermaxx/koma/actions/workflows/ci.yml"><img src="https://github.com/linkermaxx/koma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/linkermaxx/koma/releases"><img src="https://img.shields.io/github/v/release/linkermaxx/koma?include_prereleases&label=version" alt="Version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT"></a>
+</p>
 
 **Tes mangas, BD et webtoons, prêts pour ta liseuse.**
 Kobo, Kindle, PocketBook, Tolino, Boox, Nook : une page tournée = une vraie page, les doubles pages bien gérées, le bon sens de lecture.
 
-*English below.*
+*[English below](#english).*
+
+<p align="center"><img src="docs/screenshot.png" width="860" alt="Koma : trois tomes réunis en un livre, aperçu d'une double page sur une Kobo en paysage"></p>
 
 ## Ce que fait Koma
 
@@ -54,22 +62,43 @@ xattr -cr /Applications/Koma.app
 
 ## Développer
 
-Le convertisseur entier est la page web `src/index.html` (HTML + JavaScript, sans étape de build).
-`src-tauri/` l'emballe en appli de bureau avec [Tauri](https://tauri.app) et ajoute l'enregistrement de fichiers,
-la détection des liseuses et l'éjection (`src-tauri/src/lib.rs`).
+Le convertisseur entier est une page web sans étape de build (HTML, CSS et JavaScript simples) :
+
+```
+src/
+  index.html        la page
+  css/app.css       le style « verre »
+  js/i18n.js        textes FR / EN / ES
+  js/core.js        réglages, liste des liseuses, état
+  js/input.js       lecture des archives et dossiers
+  js/imaging.js     traitement des pages (rognage, doubles pages, webtoon, contraste)
+  js/preview.js     aperçu sur le cadre de liseuse
+  js/book.js        fabrication EPUB / KEPUB / CBZ, découpage par taille
+  js/convert.js     conversion, pause / arrêt, résultats
+  js/desktop.js     fonctions en plus dans l'appli de bureau
+  js/ui.js          interface
+  vendor/           JSZip et libarchive.js
+src-tauri/          appli de bureau (Tauri, Rust) : enregistrement, détection des liseuses, éjection
+tests/              tests unitaires (Node) et test de bout en bout (Chrome sans fenêtre)
+```
 
 ```bash
 npm install
-npm run dev     # lance l'appli (il faut Rust : https://rustup.rs)
-npm run build   # crée l'installeur pour ton système
+npm test              # tests unitaires
+npm run test:browser  # conversions réelles dans Chrome (variable CHROME si Chrome n'est pas trouvé)
+npm run format        # mise en forme (Prettier)
+npm run dev           # lance l'appli de bureau (il faut Rust : https://rustup.rs)
+npm run build         # crée l'installeur pour ton système
 ```
 
-Sans Rust, ouvre simplement `src/index.html` via un petit serveur local, par exemple `python3 -m http.server -d src`.
+Sans Rust, sers simplement `src/` avec un petit serveur local, par exemple `python3 -m http.server -d src`.
 
-Les applis Mac, Windows et Linux sont construites par GitHub Actions (`.github/workflows/build.yml`) :
-lancement manuel depuis l'onglet *Actions*, ou automatiquement en publiant un tag `v*` (brouillon de Release).
+Chaque push est vérifié par [CI](.github/workflows/ci.yml) (mise en forme, tests, Rust).
+Les applis Mac, Windows et Linux sont construites par [Build](.github/workflows/build.yml) :
+lancement manuel depuis l'onglet *Actions*, ou automatiquement avec un tag `v*` (brouillon de Release).
 
-Bibliothèques incluses : [JSZip](https://stuk.github.io/jszip/) (MIT) et [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) (MIT), dans `src/vendor/`.
+Envie d'aider ? Lis [CONTRIBUTING.md](CONTRIBUTING.md). Bibliothèques incluses : [JSZip](https://stuk.github.io/jszip/) (MIT)
+et [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) (MIT).
 
 ---
 
@@ -86,4 +115,4 @@ Kindles don't open EPUBs copied over USB: use [Send to Kindle](https://www.amazo
 
 Koma is a converter only and downloads nothing; use it with files you have the right to read.
 
-Licence: [MIT](LICENSE).
+Contributions welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Licence: [MIT](LICENSE).
