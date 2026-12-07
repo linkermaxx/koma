@@ -135,6 +135,9 @@ const I18N = {
     delNo: 'Annuler',
     deleted: 'Livre supprimé de la liseuse',
     delFail: 'Suppression impossible : {0}',
+    updAvail: 'Version {0} disponible',
+    updNow: 'Mettre à jour',
+    updBusy: 'Mise à jour en cours…',
   },
   en: {
     tagline: 'Your manga, ready for your e-reader.',
@@ -265,6 +268,9 @@ const I18N = {
     delNo: 'Cancel',
     deleted: 'Book deleted from the e-reader',
     delFail: "Couldn't delete: {0}",
+    updAvail: 'Version {0} available',
+    updNow: 'Update',
+    updBusy: 'Updating…',
   },
   es: {
     tagline: 'Tus mangas, listos para tu e-reader.',
@@ -395,6 +401,9 @@ const I18N = {
     delNo: 'Cancelar',
     deleted: 'Libro eliminado del e-reader',
     delFail: 'No se pudo eliminar: {0}',
+    updAvail: 'Versión {0} disponible',
+    updNow: 'Actualizar',
+    updBusy: 'Actualizando…',
   },
 };
 const LANGS = [

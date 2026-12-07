@@ -132,6 +132,40 @@ if (desk) {
     }
   });
 }
+/* Automatic updates: a quiet check on start; nothing is shown when offline or on error. */
+let update = null;
+function renderUpdate() {
+  const b = $('#update');
+  if (!update) return;
+  b.hidden = false;
+  b.innerHTML = update.busy
+    ? esc(t('updBusy'))
+    : `${esc(t('updAvail', update.version))} — <b>${esc(t('updNow'))}</b>`;
+  b.disabled = !!update.busy;
+}
+if (desk && T.updater) {
+  T.updater
+    .check()
+    .then(u => {
+      if (!u) return;
+      update = u;
+      renderUpdate();
+    })
+    .catch(() => {});
+  $('#lang').addEventListener('click', renderUpdate);
+  $('#update').addEventListener('click', async () => {
+    if (!update || update.busy) return;
+    update.busy = true;
+    renderUpdate();
+    try {
+      await update.downloadAndInstall();
+      await T.process.relaunch();
+    } catch (e) {
+      update.busy = false;
+      $('#update').hidden = true;
+    }
+  });
+}
 async function saveFile(o) {
   if (desk) {
     try {
