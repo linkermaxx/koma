@@ -24,6 +24,7 @@ Kobo, Kindle, PocketBook, Tolino, Boox, Nook : une page tournée = une vraie pag
 - **Doubles pages** : couper (portrait 1 page, paysage 2 pages), tourner, les deux, ou réduire.
 - Rognage des marges, optimisation pour l'encre électronique, couleur pour les liseuses couleur.
 - **Réunir plusieurs tomes** en un seul livre, avec sommaire.
+- **Série, numéro de tome et auteur** devinés depuis le nom du fichier (« One Piece T01 », « Vol.3 »…) et modifiables, pour que la liseuse range les tomes ensemble ; **couverture** au choix (première page par défaut).
 - **Découpage automatique** des gros livres (certaines liseuses plantent au-delà de 1 Go).
 - Pause, arrêt, aperçu en direct sur un cadre de liseuse.
 - Interface en français, anglais et espagnol.
@@ -111,6 +112,7 @@ et [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) (MIT).
 **Koma turns manga, comics and webtoons into books sized exactly for your e-reader** (Kobo, Kindle, PocketBook, Tolino, Boox, Nook).
 It reads CBZ, CBR, ZIP, RAR, 7z, folders or images; writes KEPUB, fixed-layout EPUB or CBZ; handles right-to-left manga,
 double-page spreads, vertical webtoons, margin trimming, e-ink contrast, merging volumes and splitting large books.
+Series, volume number and author are guessed from file names (editable) so e-readers shelve volumes together, and any page can be the cover.
 Everything runs locally: no file is uploaded. The desktop app can send books straight to a USB-connected e-reader.
 
 Use it online at [linkermaxx.github.io/koma](https://linkermaxx.github.io/koma/), or grab the desktop app for your system from [Releases](../../releases). On macOS the app is not notarised yet:

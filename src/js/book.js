@@ -12,8 +12,10 @@ function uuid() {
         return (c === 'x' ? r : (r & 3) | 8).toString(16);
       });
 }
-async function buildEpub(title, imgs, toc) {
+async function buildEpub(title, imgs, toc, meta) {
   toc = toc && toc.length ? toc : [{ t: title, i: 0 }];
+  meta = meta || {};
+  const cov = meta.cover > 0 && meta.cover < imgs.length ? meta.cover : 0;
   const D = dev(),
     W = D.w,
     H = D.h,
@@ -62,7 +64,7 @@ async function buildEpub(title, imgs, toc) {
       `OEBPS/Text/p${n}.xhtml`,
       `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${n}</title><meta name="viewport" content="width=${W}, height=${H}"/><link rel="stylesheet" type="text/css" href="../style.css"/></head><body><div><img src="../Images/p${n}.jpg" alt="" width="${W}" height="${H}"/></div></body></html>`
     );
-    man += `<item id="i${n}" href="Images/p${n}.jpg" media-type="image/jpeg"${i ? '' : ' properties="cover-image"'}/><item id="p${n}" href="Text/p${n}.xhtml" media-type="application/xhtml+xml"/>`;
+    man += `<item id="i${n}" href="Images/p${n}.jpg" media-type="image/jpeg"${i === cov ? ' properties="cover-image"' : ''}/><item id="p${n}" href="Text/p${n}.xhtml" media-type="application/xhtml+xml"/>`;
     const side = sideOf(b, i);
     spine += `<itemref idref="p${n}"${web ? '' : ` properties="${side}"`}/>`;
   });
@@ -71,9 +73,9 @@ async function buildEpub(title, imgs, toc) {
     'OEBPS/content.opf',
     `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" prefix="rendition: http://www.idpf.org/vocab/rendition/#">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:${id}</dc:identifier><dc:title>${xml(title)}</dc:title><dc:language>${lang}</dc:language>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:${id}</dc:identifier><dc:title>${xml(title)}</dc:title><dc:language>${lang}</dc:language>${opfMeta(meta)}
 <meta property="dcterms:modified">${now}</meta><meta property="rendition:layout">pre-paginated</meta><meta property="rendition:orientation">auto</meta><meta property="rendition:spread">${web ? 'none' : 'landscape'}</meta>
-<meta name="cover" content="i0001"/><meta name="fixed-layout" content="true"/><meta name="original-resolution" content="${W}x${H}"/><meta name="book-type" content="comic"/>
+<meta name="cover" content="i${pad(cov)}"/><meta name="fixed-layout" content="true"/><meta name="original-resolution" content="${W}x${H}"/><meta name="book-type" content="comic"/>
 <meta name="primary-writing-mode" content="${rtl ? 'horizontal-rl' : 'horizontal-lr'}"/><meta name="zero-gutter" content="true"/><meta name="zero-margin" content="true"/><meta name="region-mag" content="false"/><meta name="orientation-lock" content="none"/>
 </metadata>
 <manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>${man}</manifest>
@@ -90,13 +92,10 @@ async function buildEpub(title, imgs, toc) {
   );
   return z.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
 }
-async function buildCbz(title, imgs) {
+async function buildCbz(title, imgs, meta) {
   const z = new JSZip();
   imgs.forEach((b, i) => z.file(String(i + 1).padStart(4, '0') + '.jpg', b));
-  z.file(
-    'ComicInfo.xml',
-    `<?xml version="1.0" encoding="utf-8"?>\n<ComicInfo><Title>${xml(title)}</Title><PageCount>${imgs.length}</PageCount><Manga>${S.dir === 'rtl' ? 'YesAndRightToLeft' : 'No'}</Manga></ComicInfo>`
-  );
+  z.file('ComicInfo.xml', comicInfo(title, imgs.length, meta));
   return z.generateAsync({ type: 'blob', compression: 'STORE' });
 }
 
@@ -130,4 +129,80 @@ function autoTitle(titles) {
   return pre.length >= 3 && pre !== a
     ? `${pre} ${a.slice(pre.length).trim()}–${z.slice(pre.length).trim()}`
     : a;
+}
+
+/* ---------- book information: series, volume, author, cover ---------- */
+/* Volume markers in file and folder names: "T01", "Tome 12", "Tomo 3", "Vol.3", "Volume 3", "v03", "#5", "n°4", "Band 2", "Book 2". */
+const VOL_MARK =
+  /(?:^|[\s\-–—.,(#])(?:tome|tomo|t|volumes?|vol|v|n[°ºo]|band|book|livre|#)\s*\.?\s*(\d{1,4}(?:[.,]\d+)?)(?!\d)/gi;
+const trimSep = s => s.replace(/^[\s\-–—_.,:;#(]+|[\s\-–—_.,:;#(]+$/g, '').trim();
+const volNum = v => String(+String(v).replace(',', '.'));
+/* Guess {series, vol} from a name; vol is a string ("1", "10.5") or '' when none is found. */
+function parseName(name) {
+  const clean = String(name || '')
+    .replace(/_+/g, ' ')
+    .replace(/\[[^\]]*\]|\{[^}]*\}|\((?:19|20)\d\d\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const ms = [...clean.matchAll(VOL_MARK)],
+    m = ms[ms.length - 1];
+  if (m) {
+    const before = trimSep(clean.slice(0, m.index).replace(/\(\s*$/, ''));
+    return { series: before, vol: volNum(m[1]) };
+  }
+  /* No marker: a zero-padded number at the end ("Dragon Ball 07") or after a dash ("Akira - 3"). */
+  const e = clean.match(/^(.+?)\s+(?:[-–—]\s*(\d{1,4}(?:[.,]\d+)?)|(0\d{1,3}(?:[.,]\d+)?))\s*$/);
+  if (e) return { series: trimSep(e[1]), vol: volNum(e[2] || e[3]) };
+  return { series: '', vol: '' };
+}
+/* Information written for one output book: the volumes it holds, and which part it is when the book is split.
+   Merged volumes keep their shared series, numbered by the first volume; parts get a decimal index (3.1, 3.2…),
+   or, without a series, become a series of their own named after the book. */
+function jobMeta(src, title, k = 0, n = 1) {
+  const s0 = (src[0] && src[0].series) || '',
+    same = s0 && src.every(b => (b.series || '').trim().toLowerCase() === s0.trim().toLowerCase());
+  let series = same ? s0.trim() : '',
+    vol = series ? String((src[0] && src[0].vol) || '').trim() : '';
+  if (vol && !isFinite(+vol.replace(',', '.'))) vol = '';
+  if (vol) vol = volNum(vol);
+  const author = (src.find(b => b.author && b.author.trim()) || {}).author || '';
+  if (n > 1) {
+    if (series && vol) {
+      const d = n < 10 ? 1 : 2;
+      vol = (+vol + (k + 1) / 10 ** d).toFixed(d);
+    } else {
+      series = series || title;
+      vol = String(k + 1);
+    }
+  }
+  return { series, vol, author: author.trim() };
+}
+/* OPF lines for author and series. Both forms are written: EPUB3 belongs-to-collection (Apple Books, Thorium,
+   KOReader, recent readers) and calibre:series (calibre, PocketBook, and Kobo through NickelSeries / calibre). */
+function opfMeta(m) {
+  m = m || {};
+  let o = '';
+  if (m.author)
+    o += `<dc:creator id="creator">${xml(m.author)}</dc:creator><meta refines="#creator" property="role" scheme="marc:relators">aut</meta>`;
+  if (m.series) {
+    o += `<meta property="belongs-to-collection" id="series">${xml(m.series)}</meta><meta refines="#series" property="collection-type">series</meta>`;
+    if (m.vol) o += `<meta refines="#series" property="group-position">${xml(m.vol)}</meta>`;
+    o += `<meta name="calibre:series" content="${xml(m.series)}"/>`;
+    if (m.vol) o += `<meta name="calibre:series_index" content="${xml(m.vol)}"/>`;
+  }
+  return o;
+}
+/* ComicInfo.xml (Anansi schema: elements in schema order). Image indexes in <Pages> count from 0. */
+function comicInfo(title, count, m) {
+  m = m || {};
+  const cov = m.cover > 0 && m.cover < count ? m.cover : 0;
+  return (
+    `<?xml version="1.0" encoding="utf-8"?>\n<ComicInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><Title>${xml(title)}</Title>` +
+    (m.series ? `<Series>${xml(m.series)}</Series>` : '') +
+    (m.series && m.vol ? `<Number>${xml(m.vol)}</Number>` : '') +
+    (m.author ? `<Writer>${xml(m.author)}</Writer>` : '') +
+    `<PageCount>${count}</PageCount><Manga>${S.dir === 'rtl' ? 'YesAndRightToLeft' : 'No'}</Manga>` +
+    (cov ? `<Pages><Page Image="${cov}" Type="FrontCover"/></Pages>` : '') +
+    '</ComicInfo>'
+  );
 }

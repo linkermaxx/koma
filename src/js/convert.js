@@ -39,6 +39,7 @@ async function convert() {
           get: p.get,
           name: p.name,
           mark: job.src.length > 1 && i === 0 ? b.title : p.mark,
+          cover: b === job.src[0] && i === (b.cover || 0),
           skip: () => b.removed || stopReq,
         })
       );
@@ -92,7 +93,10 @@ async function convert() {
           .filter((m, q, a) => m.at >= start && m.at < start + len && !(a[q + 1] && a[q + 1].at === m.at))
           .map(m => ({ t: m.t, i: m.at - start }));
         if (!toc.length || toc[0].i !== 0) toc.unshift({ t: title, i: 0 });
-        const blob = f === 'cbz' ? await buildCbz(title, groups[k]) : await buildEpub(title, groups[k], toc);
+        const at = (st.coverAt || 0) - start,
+          meta = { ...jobMeta(job.src, job.title, k, n), cover: at > 0 && at < len ? at : 0 };
+        const blob =
+          f === 'cbz' ? await buildCbz(title, groups[k], meta) : await buildEpub(title, groups[k], toc, meta);
         results.push({
           blob,
           name: (n > 1 ? `${safeName(job.title)} (${k + 1}-${n})` : safeName(job.title)) + ext,
