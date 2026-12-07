@@ -59,6 +59,19 @@ window.__smoke = (async () => {
     );
     check('CBZ with extension-less images read', books[1] && books[1].pages.length === 3);
     check('7z read through libarchive', books[2] && books[2].pages.length === 4);
+    check(
+      'series and volume guessed from the file name',
+      books[0].series === 'Smoke Manga' && books[0].vol === '1' && books[2].vol === '3',
+      books.map(b => `${b.series}|${b.vol}`)
+    );
+    // The details panel opens from the book list; edits there feed the book.
+    document.querySelector(`[data-det="${books[0].id}"]`).click();
+    const author = document.querySelector(`[data-f="author"][data-id="${books[0].id}"]`);
+    check('details panel opens', !!author);
+    author.value = 'Smoke Author';
+    author.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector(`[data-cv="1"][data-id="${books[0].id}"]`).click();
+    check('author and cover set from the panel', books[0].author === 'Smoke Author' && books[0].cover === 1);
 
     Object.assign(S, {
       brand: 'Kobo',
@@ -95,6 +108,20 @@ window.__smoke = (async () => {
       sides
     );
     check('7z volume converted', results[2] && results[2].blob.size > 1000);
+    check(
+      'series, volume and author in the OPF',
+      first.opf.includes('<meta name="calibre:series" content="Smoke Manga"/>') &&
+        first.opf.includes('<meta refines="#series" property="group-position">1</meta>') &&
+        first.opf.includes('<dc:creator id="creator">Smoke Author</dc:creator>')
+    );
+    check(
+      'chosen page is the cover',
+      /id="i0002"[^>]*properties="cover-image"/.test(first.opf) &&
+        (first.opf.match(/cover-image/g) || []).length === 1,
+      first.opf.match(/<item id="i000[12]"[^>]*>/g)
+    );
+    const third = await opfOf(results[2].blob);
+    check('third volume is number 3', third.opf.includes('property="group-position">3</meta>'));
 
     merge = true;
     changed();
@@ -110,6 +137,11 @@ window.__smoke = (async () => {
       results[0] && results[0].name
     );
     const merged = await opfOf(results[0].blob);
+    check(
+      'merged book keeps the series, numbered by its first volume',
+      merged.opf.includes('<meta name="calibre:series" content="Smoke Manga"/>') &&
+        merged.opf.includes('<meta name="calibre:series_index" content="1"/>')
+    );
     const nav = await merged.z.file('OEBPS/nav.xhtml').async('string');
     check(
       'table of contents lists the 3 volumes',
@@ -124,6 +156,12 @@ window.__smoke = (async () => {
       'size limit splits into parts',
       results.length > 1,
       results.map(r => `${r.name} ${(r.blob.size / 1048576).toFixed(2)}MB`)
+    );
+    const part2 = await opfOf(results[1].blob);
+    check(
+      'parts get their own index in the series',
+      part2.opf.includes('<meta name="calibre:series_index" content="1.2"/>'),
+      part2.opf.match(/calibre:series_index" content="[^"]+"/)?.[0]
     );
     check(
       'parts respect the limit',
@@ -145,6 +183,12 @@ window.__smoke = (async () => {
     await convert();
     const cbz = await JSZip.loadAsync(results[0].blob);
     check('CBZ output with ComicInfo', !!cbz.file('ComicInfo.xml') && results[0].name.endsWith('.cbz'));
+    const info = await cbz.file('ComicInfo.xml').async('string');
+    check(
+      'ComicInfo has series, number and writer',
+      info.includes('<Series>Smoke Manga</Series><Number>1</Number><Writer>Smoke Author</Writer>'),
+      info
+    );
   } catch (e) {
     check('no exception', false, String((e && e.stack) || e));
   }

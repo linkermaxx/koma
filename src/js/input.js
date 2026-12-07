@@ -78,13 +78,35 @@ async function archivePages(blob, prefix = '') {
   }
   return pages;
 }
+/* Authors are remembered per series, so the next volume of a series gets its author back. */
+const authorOf = series => (series && store.get('authors', {})[series.trim().toLowerCase()]) || '';
+function rememberAuthor(series, author) {
+  if (!series || !series.trim()) return;
+  const all = store.get('authors', {});
+  if (author.trim()) all[series.trim().toLowerCase()] = author.trim();
+  else delete all[series.trim().toLowerCase()];
+  store.set('authors', all);
+}
 const base = n => n.split('/').pop().replace(ARC, '').replace(/[_]+/g, ' ').trim();
 async function addBook(title, pages) {
   if (!pages.length) {
     toast(t('noImages', title));
     return;
   }
-  books.push({ id: ++uid, title, pages, prog: 0, warn: 0, thumb: null, state: 'idle' });
+  const g = parseName(title);
+  books.push({
+    id: ++uid,
+    title,
+    pages,
+    prog: 0,
+    warn: 0,
+    thumb: null,
+    state: 'idle',
+    series: g.series,
+    vol: g.vol,
+    author: authorOf(g.series),
+    cover: 0,
+  });
   fresh = false;
   pvN = 0;
   cache.reset();

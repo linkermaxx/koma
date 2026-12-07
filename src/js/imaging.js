@@ -211,6 +211,7 @@ async function* screensOf(b, st) {
         continue;
       }
       if (p.mark) marks.push({ t: p.mark, at: st.n });
+      if (p.cover) st.coverAt = st.n;
       let parts = null;
       try {
         parts = await processPage(await p.get());
@@ -321,6 +322,7 @@ async function* screensOf(b, st) {
       st.i = i + 1;
       continue;
     }
+    if (p.cover) st.coverAt = st.n;
     if (p.mark) marks.push({ t: p.mark, at: st.n });
     let img = null;
     try {

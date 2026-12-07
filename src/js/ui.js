@@ -5,7 +5,7 @@
 /* ---------- render ---------- */
 async function thumb(b) {
   try {
-    const c = toCanvas(await loadImg(await b.pages[0].get())),
+    const c = toCanvas(await loadImg(await b.pages[b.cover || 0].get())),
       s = fit(c, 88, 120);
     b.thumb = s.toDataURL('image/jpeg', 0.7);
     renderBooks();
@@ -32,6 +32,13 @@ function setState(b) {
     el.className = b.state === 'done' ? 'ok' : '';
   }
 }
+/* Book information: a one-line summary that opens a small panel (series, volume, author, cover). */
+const infoLine = b => (b.series ? b.series + (b.vol ? ' · ' + t('infoVolShort', b.vol) : '') : t('infoAdd'));
+const infoPanel = b =>
+  `<div class="info"><label><span>${esc(t('infoSeries'))}</span><input type="text" data-f="series" data-id="${b.id}" value="${esc(b.series || '')}" autocomplete="off"></label>
+  <label class="n"><span>${esc(t('infoVol'))}</span><input type="text" inputmode="decimal" data-f="vol" data-id="${b.id}" value="${esc(b.vol || '')}" autocomplete="off"></label>
+  <label><span>${esc(t('infoAuthor'))}</span><input type="text" data-f="author" data-id="${b.id}" value="${esc(b.author || '')}" placeholder="${esc(t('infoOptional'))}" autocomplete="off"></label>
+  <div class="cov"><span>${esc(t('infoCover'))}</span><button type="button" class="x" data-cv="-1" data-id="${b.id}" aria-label="${esc(t('infoCoverPrev'))}" ${b.cover ? '' : 'disabled'}>‹</button><b>${esc(t('infoCoverPage', (b.cover || 0) + 1))}</b><button type="button" class="x" data-cv="1" data-id="${b.id}" aria-label="${esc(t('infoCoverNext'))}" ${(b.cover || 0) >= b.pages.length - 1 ? 'disabled' : ''}>›</button></div></div>`;
 function renderBooks() {
   const n = books.length;
   $('#count').textContent = n ? t('books', n) : '';
@@ -42,7 +49,8 @@ function renderBooks() {
         b,
         idx
       ) => `<li><div class="thumb">${b.thumb ? `<img alt="" src="${b.thumb}">` : '<div class="ph"></div>'}${showNum ? `<b class="num">${idx + 1}</b>` : ''}</div>
-  <div><input type="text" class="tt" value="${esc(b.title)}" data-title="${b.id}" aria-label="Title"><div class="meta"><span>${esc(t('pages', b.pages.length))}</span><span data-st="${b.id}" class="${b.state === 'done' ? 'ok' : ''}">${esc(stLabel(b))}</span>${b.warn ? `<span class="bad">${esc(t('skipped', b.warn))}</span>` : ''}</div>
+  <div><input type="text" class="tt" value="${esc(b.title)}" data-title="${b.id}" aria-label="Title"><div class="meta"><button type="button" class="det" data-det="${b.id}" aria-expanded="${!!b.open}">${esc(infoLine(b))}</button><span>${esc(t('pages', b.pages.length))}</span><span data-st="${b.id}" class="${b.state === 'done' ? 'ok' : ''}">${esc(stLabel(b))}</span>${b.warn ? `<span class="bad">${esc(t('skipped', b.warn))}</span>` : ''}</div>
+  ${b.open ? infoPanel(b) : ''}
   ${b.state && b.state !== 'idle' ? `<div class="bar"><i data-bar="${b.id}" style="width:${b.prog * 100}%"></i></div>` : ''}</div>
   <div class="acts">${n > 1 ? `<button class="x" data-mv="-1" data-id="${b.id}" aria-label="${esc(t('up'))}" ${idx === 0 || busy ? 'disabled' : ''}>↑</button><button class="x" data-mv="1" data-id="${b.id}" aria-label="${esc(t('down'))}" ${idx === n - 1 || busy ? 'disabled' : ''}>↓</button>` : ''}<button class="x" data-rm="${b.id}" aria-label="${esc(t('remove'))}">×</button></div></li>`
     )
@@ -277,7 +285,27 @@ window.addEventListener('drop', e => {
 });
 $('#books').addEventListener('click', e => {
   const r = e.target.closest('[data-rm]'),
-    m = e.target.closest('[data-mv]');
+    m = e.target.closest('[data-mv]'),
+    d = e.target.closest('[data-det]'),
+    cv = e.target.closest('[data-cv]');
+  if (d) {
+    const b = books.find(x => x.id == d.dataset.det);
+    if (b) {
+      b.open = !b.open;
+      renderBooks();
+      if (b.open) document.querySelector(`[data-f="series"][data-id="${b.id}"]`)?.focus();
+    }
+  }
+  if (cv) {
+    const b = books.find(x => x.id == cv.dataset.id);
+    if (b) {
+      b.cover = Math.max(0, Math.min(b.pages.length - 1, (b.cover || 0) + +cv.dataset.cv));
+      fresh = false;
+      renderBooks();
+      document.querySelector(`[data-cv="${cv.dataset.cv}"][data-id="${b.id}"]`)?.focus();
+      thumb(b);
+    }
+  }
   if (r) {
     const i = books.findIndex(x => x.id == r.dataset.rm);
     if (i > -1) {
@@ -308,6 +336,20 @@ $('#books').addEventListener('click', e => {
   }
 });
 $('#books').addEventListener('input', e => {
+  const f = e.target.dataset.f;
+  if (f) {
+    const b = books.find(x => x.id == e.target.dataset.id);
+    if (b) {
+      b[f] = e.target.value;
+      if (f === 'author') rememberAuthor(b.series, b.author);
+      if (f === 'series' && !b.author) b.author = authorOf(b.series);
+      const line = document.querySelector(`[data-det="${b.id}"]`);
+      if (line) line.textContent = infoLine(b);
+      fresh = false;
+      renderGo();
+    }
+    return;
+  }
   const id = e.target.dataset.title;
   if (id) {
     const b = books.find(x => x.id == id);
