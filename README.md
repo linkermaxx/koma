@@ -28,7 +28,8 @@ Kobo, Kindle, PocketBook, Tolino, Boox, Nook : une page tournée = une vraie pag
 - Pause, arrêt, aperçu en direct sur un cadre de liseuse.
 - Interface en français, anglais et espagnol.
 - **Tout se passe sur ton ordinateur** : aucun fichier n'est envoyé nulle part.
-- Version bureau : **envoi direct sur la liseuse branchée en USB** (Kobo, PocketBook, Tolino, Nook) et éjection.
+- Version bureau : **envoi direct sur la liseuse branchée en USB** (Kobo, PocketBook, Tolino, Nook), liste des livres déjà dessus
+  (avec suppression) et éjection, aussi sur Windows.
 
 Koma est un convertisseur : il ne télécharge rien depuis Internet. À toi de l'utiliser avec des fichiers que tu as le droit de lire.
 
@@ -111,7 +112,7 @@ et [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) (MIT).
 **Koma turns manga, comics and webtoons into books sized exactly for your e-reader** (Kobo, Kindle, PocketBook, Tolino, Boox, Nook).
 It reads CBZ, CBR, ZIP, RAR, 7z, folders or images; writes KEPUB, fixed-layout EPUB or CBZ; handles right-to-left manga,
 double-page spreads, vertical webtoons, margin trimming, e-ink contrast, merging volumes and splitting large books.
-Everything runs locally: no file is uploaded. The desktop app can send books straight to a USB-connected e-reader.
+Everything runs locally: no file is uploaded. The desktop app can send books straight to a USB-connected e-reader, list and delete the books already on it, and eject it (macOS, Windows, Linux).
 
 Use it online at [linkermaxx.github.io/koma](https://linkermaxx.github.io/koma/), or grab the desktop app for your system from [Releases](../../releases). On macOS the app is not notarised yet:
 open *System Settings > Privacy & Security* and click **Open Anyway** (or run `xattr -cr /Applications/Koma.app`).

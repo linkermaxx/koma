@@ -4,6 +4,12 @@ Notable changes to Koma. Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Desktop app: a *Books on your e-reader* list shows the books already on the plugged-in reader, with their size, and lets you delete one after confirming.
+- Desktop app: ejecting the e-reader now also works on Windows.
+- Desktop app: automatic updates. When a new version is out, a banner offers to install it and restart (from the next version on: 0.1.0 has to be updated by hand once).
+
 ## [0.1.0] - 2026-12-07
 
 First release.
