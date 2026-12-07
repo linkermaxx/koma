@@ -12,8 +12,13 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        let hex = b.get(i + 1..i + 3).and_then(|h| std::str::from_utf8(h).ok());
-        match hex.filter(|_| b[i] == b'%').and_then(|h| u8::from_str_radix(h, 16).ok()) {
+        let hex = b
+            .get(i + 1..i + 3)
+            .and_then(|h| std::str::from_utf8(h).ok());
+        match hex
+            .filter(|_| b[i] == b'%')
+            .and_then(|h| u8::from_str_radix(h, 16).ok())
+        {
             Some(v) => {
                 out.push(v);
                 i += 3;
@@ -112,7 +117,10 @@ fn mounted_volumes() -> Vec<PathBuf> {
 
 #[tauri::command]
 fn list_readers() -> Vec<Reader> {
-    mounted_volumes().iter().filter_map(|r| detect(r.as_path())).collect()
+    mounted_volumes()
+        .iter()
+        .filter_map(|r| detect(r.as_path()))
+        .collect()
 }
 
 /// Safely ejects the device (macOS and Linux; Windows users eject from Explorer).
@@ -149,8 +157,14 @@ mod tests {
 
     #[test]
     fn decodes_paths() {
-        assert_eq!(percent_decode("%2FUsers%2FOne%20Piece.epub"), "/Users/One Piece.epub");
-        assert_eq!(percent_decode("caf%C3%A9%20%E6%BC%AB%E7%94%BB"), "café 漫画");
+        assert_eq!(
+            percent_decode("%2FUsers%2FOne%20Piece.epub"),
+            "/Users/One Piece.epub"
+        );
+        assert_eq!(
+            percent_decode("caf%C3%A9%20%E6%BC%AB%E7%94%BB"),
+            "café 漫画"
+        );
         assert_eq!(percent_decode("100%"), "100%");
         assert_eq!(percent_decode("%zz"), "%zz");
     }
