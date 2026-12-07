@@ -12,15 +12,17 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(v) = std::str::from_utf8(&b[i + 1..i + 3]).map_err(|_| ()).and_then(|h| u8::from_str_radix(h, 16).map_err(|_| ())) {
+        let hex = b.get(i + 1..i + 3).and_then(|h| std::str::from_utf8(h).ok());
+        match hex.filter(|_| b[i] == b'%').and_then(|h| u8::from_str_radix(h, 16).ok()) {
+            Some(v) => {
                 out.push(v);
                 i += 3;
-                continue;
+            }
+            None => {
+                out.push(b[i]);
+                i += 1;
             }
         }
-        out.push(b[i]);
-        i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
 }
@@ -110,14 +112,16 @@ fn mounted_volumes() -> Vec<PathBuf> {
 
 #[tauri::command]
 fn list_readers() -> Vec<Reader> {
-    mounted_volumes().iter().filter_map(|r| detect(r)).collect()
+    mounted_volumes().iter().filter_map(|r| detect(r.as_path())).collect()
 }
 
 /// Safely ejects the device (macOS and Linux; Windows users eject from Explorer).
 #[tauri::command]
 fn eject(path: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
-    let status = std::process::Command::new("diskutil").args(["eject", &path]).status();
+    let status = std::process::Command::new("diskutil")
+        .args(["eject", &path])
+        .status();
     #[cfg(target_os = "linux")]
     let status = std::process::Command::new("umount").arg(&path).status();
     #[cfg(target_os = "windows")]
@@ -137,4 +141,27 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![write_file, list_readers, eject])
         .run(tauri::generate_context!())
         .expect("error while running Koma");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_paths() {
+        assert_eq!(percent_decode("%2FUsers%2FOne%20Piece.epub"), "/Users/One Piece.epub");
+        assert_eq!(percent_decode("caf%C3%A9%20%E6%BC%AB%E7%94%BB"), "café 漫画");
+        assert_eq!(percent_decode("100%"), "100%");
+        assert_eq!(percent_decode("%zz"), "%zz");
+    }
+
+    #[test]
+    fn recognises_a_kobo() {
+        let dir = std::env::temp_dir().join("koma-test-KOBOeReader");
+        std::fs::create_dir_all(dir.join(".kobo")).unwrap();
+        let r = detect(&dir).expect("kobo detected");
+        assert_eq!(r.brand, "Kobo");
+        assert_eq!(r.folder, "");
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }

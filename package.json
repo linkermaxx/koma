@@ -5,11 +5,21 @@
   "description": "Convert manga, comics and webtoons for Kobo, Kindle, PocketBook, Tolino, Boox and Nook",
   "license": "MIT",
   "scripts": {
-    "tauri": "tauri",
     "dev": "tauri dev",
-    "build": "tauri build"
+    "build": "tauri build",
+    "tauri": "tauri",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:browser": "node tests/browser/run.mjs",
+    "format": "prettier --write .",
+    "lint": "prettier --check ."
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2"
+    "@tauri-apps/cli": "^2",
+    "jszip": "^3.10.1",
+    "prettier": "^3.10.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/linkermaxx/koma.git"
   }
 }
