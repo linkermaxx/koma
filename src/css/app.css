@@ -698,6 +698,14 @@ input[type='text'] {
   display: block;
   margin-bottom: 2px;
 }
+.shelf {
+  margin-top: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+.btn.del {
+  color: var(--bad);
+}
 .foot {
   margin-top: 28px;
   font-size: 13px;

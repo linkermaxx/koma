@@ -1,5 +1,5 @@
 /*
- * Koma — desktop-only features through Tauri: native save, e-reader detection, send and eject. Inactive on the web.
+ * Koma — desktop-only features through Tauri: native save, e-reader detection, send, books on the reader, and eject. Inactive on the web.
  */
 
 /* ---------- desktop (Tauri) ---------- */
@@ -29,17 +29,56 @@ async function pollReaders() {
     }
   } catch (e) {}
 }
+/* Books already on the plugged-in reader: open = list shown, ask = index waiting for delete confirmation. */
+let shelf = { path: null, open: false, books: null, ask: -1 };
+const mb = n => (n / 1048576).toFixed(1) + ' MB';
+async function loadShelf() {
+  const r = readers[0];
+  if (!r) return;
+  try {
+    shelf.books = await T.core.invoke('list_books', { path: r.path });
+  } catch (e) {
+    shelf.books = [];
+  }
+  shelf.ask = -1;
+  renderReaders();
+}
+function shelfHtml() {
+  if (!shelf.open) return '';
+  if (!shelf.books) return '<p class="meta">…</p>';
+  if (!shelf.books.length) return `<p class="meta">${esc(t('booksNone'))}</p>`;
+  return `<ul class="res shelf">${shelf.books
+    .map((b, k) =>
+      k === shelf.ask
+        ? `<li><span>${esc(t('delAsk', b.name))}</span><button class="btn" data-keep>${esc(t('delNo'))}</button><button class="btn del" data-delyes="${k}">${esc(t('delYes'))}</button></li>`
+        : `<li><span>${esc(b.name)}</span><small>${mb(b.size)}</small><button class="btn" data-del="${k}">${esc(t('del'))}</button></li>`
+    )
+    .join('')}</ul>`;
+}
 function renderReaders() {
   const bar = $('#readerBar');
   if (!desk || !readers.length) {
     bar.hidden = true;
+    shelf = { path: null, open: false, books: null, ask: -1 };
     return;
   }
   bar.hidden = false;
   const r = readers[0],
     ok = r.brand !== 'Kindle';
+  if (shelf.path !== r.path) shelf = { path: r.path, open: false, books: null, ask: -1 };
   bar.innerHTML = `<b>${esc(t('readerFound', r.brand, r.name))}</b>${esc(ok ? t(results.length ? 'readerReady' : 'readerWait') : t('kindleUsb'))}
-  <div class="row" style="justify-content:flex-start;margin-top:10px">${ok && results.length > 1 ? `<button class="btn pri" id="sendAll">${esc(t('sendAll', r.brand))}</button>` : ''}<button class="btn" id="eject">${esc(t('eject'))}</button></div>`;
+  <div class="row" style="justify-content:flex-start;margin-top:10px">${ok && results.length > 1 ? `<button class="btn pri" id="sendAll">${esc(t('sendAll', r.brand))}</button>` : ''}<button class="btn" id="shelfBtn" aria-expanded="${shelf.open}">${esc(shelf.open ? t('booksHide') : t('booksOn', r.brand))}</button><button class="btn" id="eject">${esc(t('eject'))}</button></div>${shelfHtml()}`;
+}
+async function deleteBook(k) {
+  const b = shelf.books && shelf.books[k];
+  if (!b) return;
+  try {
+    await T.core.invoke('delete_book', { path: b.path });
+    toast(t('deleted'));
+  } catch (e) {
+    toast(t('delFail', String(e)));
+  }
+  loadShelf();
 }
 async function sendTo(list) {
   const r = sendable();
@@ -54,6 +93,7 @@ async function sendTo(list) {
   } catch (e) {
     toast(t('sendFail', String(e)));
   }
+  if (shelf.open) loadShelf();
 }
 if (desk) {
   pollReaders();
@@ -62,6 +102,22 @@ if (desk) {
     const s = e.target.closest('[data-send]');
     if (s) sendTo([results[+s.dataset.send]]);
     if (e.target.closest('#sendAll')) sendTo(results);
+    if (e.target.closest('#shelfBtn')) {
+      shelf.open = !shelf.open;
+      renderReaders();
+      if (shelf.open) loadShelf();
+    }
+    const d = e.target.closest('[data-del]');
+    if (d) {
+      shelf.ask = +d.dataset.del;
+      renderReaders();
+    }
+    if (e.target.closest('[data-keep]')) {
+      shelf.ask = -1;
+      renderReaders();
+    }
+    const y = e.target.closest('[data-delyes]');
+    if (y) deleteBook(+y.dataset.delyes);
     if (e.target.closest('#eject')) {
       const r = readers[0];
       if (r) {
