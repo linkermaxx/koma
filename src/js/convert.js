@@ -19,7 +19,7 @@ async function convert() {
   fresh = false;
   results = [];
   const f = fmtOf(),
-    ext = f === 'kepub' ? '.kepub.epub' : f === 'cbz' ? '.cbz' : '.epub',
+    ext = { kepub: '.kepub.epub', cbz: '.cbz', azw3: '.azw3' }[f] || '.epub',
     list = jobs();
   books.forEach(b => {
     b.prog = 0;
@@ -82,7 +82,9 @@ async function convert() {
     if (job.src.length === 1) job.src[0].warn = st.warn;
     tick();
     if (imgs.length) {
-      const groups = splitBySize(imgs, maxMB() * 1048576),
+      // AZW3 adds a fixed ~40 KB per file (header padding, spine record, thumbnail): keep room for it.
+      const lim = maxMB() * 1048576,
+        groups = splitBySize(imgs, lim && f === 'azw3' ? Math.max(lim - 65536, lim / 2) : lim),
         n = groups.length;
       let start = 0;
       for (let k = 0; k < n; k++) {
@@ -92,7 +94,12 @@ async function convert() {
           .filter((m, q, a) => m.at >= start && m.at < start + len && !(a[q + 1] && a[q + 1].at === m.at))
           .map(m => ({ t: m.t, i: m.at - start }));
         if (!toc.length || toc[0].i !== 0) toc.unshift({ t: title, i: 0 });
-        const blob = f === 'cbz' ? await buildCbz(title, groups[k]) : await buildEpub(title, groups[k], toc);
+        const blob =
+          f === 'cbz'
+            ? await buildCbz(title, groups[k])
+            : f === 'azw3'
+              ? await buildAzw3(title, groups[k], toc, await thumbOf(groups[k][0]))
+              : await buildEpub(title, groups[k], toc);
         results.push({
           blob,
           name: (n > 1 ? `${safeName(job.title)} (${k + 1}-${n})` : safeName(job.title)) + ext,

@@ -8,6 +8,7 @@ export function loadKoma(files = ['i18n', 'core', 'book']) {
   const memory = new Map();
   const ctx = vm.createContext({
     JSZip,
+    TextEncoder,
     crypto: webcrypto,
     console,
     Blob,

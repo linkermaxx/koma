@@ -7,7 +7,7 @@
     <title>Koma</title>
     <meta
       name="claude:search"
-      content="Koma converts manga and comic files (CBZ, ZIP, folders of images) into e-reader books sized exactly for Kobo, Kindle, PocketBook, Tolino, Boox and Nook screens. You drop files, pick your e-reader model, adjust reading direction and double-page handling, preview the result in a device frame, then download an EPUB, KEPUB or CBZ. Frosted-glass interface, similar to Kindle Comic Converter."
+      content="Koma converts manga and comic files (CBZ, ZIP, folders of images) into e-reader books sized exactly for Kobo, Kindle, PocketBook, Tolino, Boox and Nook screens. You drop files, pick your e-reader model, adjust reading direction and double-page handling, preview the result in a device frame, then download an EPUB, KEPUB, AZW3 or CBZ. Frosted-glass interface, similar to Kindle Comic Converter."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -146,7 +146,8 @@
               <div><b data-i="fmt">Format</b><span id="fmtHint"></span></div>
               <div class="seg" id="fmtSeg">
                 <button data-v="auto" data-i="auto">Auto</button><button data-v="kepub">KEPUB</button
-                ><button data-v="epub">EPUB</button><button data-v="cbz">CBZ</button>
+                ><button data-v="epub">EPUB</button><button data-v="azw3">AZW3</button
+                ><button data-v="cbz">CBZ</button>
               </div>
             </div>
             <div class="opt">
@@ -204,8 +205,8 @@
         </aside>
       </div>
       <p class="foot" data-i="foot">
-        Prototype. Formats : KEPUB (Kobo), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook,
-        Tolino, Boox, Nook), CBZ.
+        Prototype. Formats : KEPUB (Kobo), AZW3 (Kindle par câble), EPUB à mise en page fixe (Kindle via Send
+        to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.
       </p>
     </main>
     <div id="toast" class="glass" role="status" aria-live="polite"></div>
@@ -222,6 +223,7 @@
     <script src="js/input.js"></script>
     <script src="js/imaging.js"></script>
     <script src="js/preview.js"></script>
+    <script src="js/azw3.js"></script>
     <script src="js/book.js"></script>
     <script src="js/convert.js"></script>
     <script src="js/desktop.js"></script>

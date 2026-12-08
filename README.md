@@ -18,7 +18,7 @@ Kobo, Kindle, PocketBook, Tolino, Boox, Nook : une page tournée = une vraie pag
 ## Ce que fait Koma
 
 - **Entrées** : CBZ, CBR, ZIP, RAR, 7z, dossiers (un dossier par tome ou par chapitre) ou images en vrac.
-- **Sorties** : KEPUB (Kobo), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook) ou CBZ.
+- **Sorties** : KEPUB (Kobo), AZW3 (Kindle par câble), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook) ou CBZ.
 - Images à la **résolution exacte** de ta liseuse (une trentaine de modèles, ou sur mesure).
 - **Manga** (droite → gauche), **BD** (gauche → droite) ou **Webtoon** (bande verticale découpée écran par écran, entre les cases).
 - **Doubles pages** : couper (portrait 1 page, paysage 2 pages), tourner, les deux, ou réduire.
@@ -60,7 +60,7 @@ xattr -cr /Applications/Koma.app
 ## Mettre le livre sur ta liseuse
 
 - **Kobo** : branche-la en USB, puis bouton *Envoyer sur la Kobo* dans Koma (ou copie le `.kepub.epub` à la main).
-- **Kindle** : les Kindle n'ouvrent pas les EPUB copiés par câble. Envoie l'EPUB avec [Send to Kindle](https://www.amazon.com/sendtokindle).
+- **Kindle** : dans l'appli de bureau, Koma fait un fichier AZW3 ; branche ta Kindle en USB, puis bouton *Envoyer sur la Kindle* (le fichier va dans le dossier `documents`). Sur le site, Koma fait un EPUB à envoyer avec [Send to Kindle](https://www.amazon.com/sendtokindle) (les Kindle n'ouvrent pas les EPUB copiés par câble) ; tu peux aussi choisir le format AZW3 et le copier toi-même dans `documents`. Les fichiers AZW3 copiés par câble n'ont pas de couverture dans la bibliothèque de la Kindle (limite du firmware), mais s'ouvrent normalement.
 - **PocketBook, Tolino, Nook** : branche-la en USB, puis *Envoyer sur la…*.
 - **Boox** : copie le fichier dans le dossier `Books` et ouvre-le avec NeoReader.
 
@@ -77,7 +77,8 @@ src/
   js/input.js       lecture des archives et dossiers
   js/imaging.js     traitement des pages (rognage, doubles pages, webtoon, contraste)
   js/preview.js     aperçu sur le cadre de liseuse
-  js/book.js        fabrication EPUB / KEPUB / CBZ, découpage par taille
+  js/azw3.js        écriture AZW3 (KF8) pour Kindle, sans kindlegen
+  js/book.js        fabrication EPUB / KEPUB / AZW3 / CBZ, découpage par taille
   js/convert.js     conversion, pause / arrêt, résultats
   js/desktop.js     fonctions en plus dans l'appli de bureau
   js/ui.js          interface
@@ -109,13 +110,13 @@ et [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) (MIT).
 ## English
 
 **Koma turns manga, comics and webtoons into books sized exactly for your e-reader** (Kobo, Kindle, PocketBook, Tolino, Boox, Nook).
-It reads CBZ, CBR, ZIP, RAR, 7z, folders or images; writes KEPUB, fixed-layout EPUB or CBZ; handles right-to-left manga,
+It reads CBZ, CBR, ZIP, RAR, 7z, folders or images; writes KEPUB, AZW3 (Kindle), fixed-layout EPUB or CBZ; handles right-to-left manga,
 double-page spreads, vertical webtoons, margin trimming, e-ink contrast, merging volumes and splitting large books.
 Everything runs locally: no file is uploaded. The desktop app can send books straight to a USB-connected e-reader.
 
 Use it online at [linkermaxx.github.io/koma](https://linkermaxx.github.io/koma/), or grab the desktop app for your system from [Releases](../../releases). On macOS the app is not notarised yet:
 open *System Settings > Privacy & Security* and click **Open Anyway** (or run `xattr -cr /Applications/Koma.app`).
-Kindles don't open EPUBs copied over USB: use [Send to Kindle](https://www.amazon.com/sendtokindle).
+Kindles: the desktop app writes AZW3 and sends it over USB into the Kindle's `documents` folder; the web version writes an EPUB for [Send to Kindle](https://www.amazon.com/sendtokindle) (Kindles don't open EPUBs copied over USB), or AZW3 if you pick it.
 
 Koma is a converter only and downloads nothing; use it with files you have the right to read.
 

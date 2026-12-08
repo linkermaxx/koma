@@ -1,5 +1,5 @@
 /*
- * Koma — writing EPUB/KEPUB/CBZ files, splitting large books, naming merged volumes. No DOM access: unit-tested in tests/.
+ * Koma — writing EPUB/KEPUB/AZW3/CBZ files, splitting large books, naming merged volumes. No DOM access: unit-tested in tests/.
  */
 
 /* ---------- EPUB / CBZ ---------- */
@@ -11,6 +11,32 @@ function uuid() {
         const r = (Math.random() * 16) | 0;
         return (c === 'x' ? r : (r & 3) | 8).toString(16);
       });
+}
+/* Landscape pairing: in a manga the right page comes first. Halves of a double page are pinned to their sides
+   so they always meet; ordinary pages alternate from there; the cover and whole double pages stand alone.
+   Returns 'center', 'left' or 'right' for every page (used by EPUB and AZW3 alike). */
+function pageSides(imgs) {
+  const rtl = S.dir === 'rtl',
+    first = rtl ? 'right' : 'left',
+    other = rtl ? 'left' : 'right';
+  let exp = first;
+  return imgs.map((b, i) => {
+    if (i === 0 || b.center) {
+      exp = first;
+      return 'center';
+    }
+    if (b.half === 1) {
+      exp = other;
+      return first;
+    }
+    if (b.half === 2) {
+      exp = first;
+      return other;
+    }
+    const s = exp;
+    exp = exp === first ? other : first;
+    return s;
+  });
 }
 async function buildEpub(title, imgs, toc) {
   toc = toc && toc.length ? toc : [{ t: title, i: 0 }];
@@ -33,28 +59,7 @@ async function buildEpub(title, imgs, toc) {
   );
   let man = '',
     spine = '';
-  /* Landscape pairing: in a manga the right page comes first. Halves of a double page are pinned to their sides
-    so they always meet; ordinary pages alternate from there; the cover and whole double pages stand alone. */
-  const first = rtl ? 'right' : 'left',
-    other = rtl ? 'left' : 'right';
-  let exp = first;
-  const sideOf = (b, i) => {
-    if (i === 0 || b.center) {
-      exp = first;
-      return 'rendition:page-spread-center';
-    }
-    if (b.half === 1) {
-      exp = other;
-      return 'page-spread-' + first;
-    }
-    if (b.half === 2) {
-      exp = first;
-      return 'page-spread-' + other;
-    }
-    const s = exp;
-    exp = exp === first ? other : first;
-    return 'page-spread-' + s;
-  };
+  const sides = pageSides(imgs);
   imgs.forEach((b, i) => {
     const n = pad(i);
     z.file(`OEBPS/Images/p${n}.jpg`, b, { compression: 'STORE' });
@@ -63,7 +68,7 @@ async function buildEpub(title, imgs, toc) {
       `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${n}</title><meta name="viewport" content="width=${W}, height=${H}"/><link rel="stylesheet" type="text/css" href="../style.css"/></head><body><div><img src="../Images/p${n}.jpg" alt="" width="${W}" height="${H}"/></div></body></html>`
     );
     man += `<item id="i${n}" href="Images/p${n}.jpg" media-type="image/jpeg"${i ? '' : ' properties="cover-image"'}/><item id="p${n}" href="Text/p${n}.xhtml" media-type="application/xhtml+xml"/>`;
-    const side = sideOf(b, i);
+    const side = sides[i] === 'center' ? 'rendition:page-spread-center' : 'page-spread-' + sides[i];
     spine += `<itemref idref="p${n}"${web ? '' : ` properties="${side}"`}/>`;
   });
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -89,6 +94,24 @@ async function buildEpub(title, imgs, toc) {
     `<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="urn:uuid:${id}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>${xml(title)}</text></docTitle><navMap>${toc.map((e, k) => `<navPoint id="n${k + 1}" playOrder="${k + 1}"><navLabel><text>${xml(e.t)}</text></navLabel><content src="${href(e)}"/></navPoint>`).join('')}</navMap></ncx>`
   );
   return z.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
+}
+/* AZW3 for Kindles over USB (writer in azw3.js). thumb: a small JPEG of the cover for the library grid. */
+async function buildAzw3(title, imgs, toc, thumb) {
+  const D = dev(),
+    buf = async b => new Uint8Array(await b.arrayBuffer());
+  const data = AZW3.build({
+    title,
+    lang,
+    w: D.w,
+    h: D.h,
+    rtl: S.dir === 'rtl',
+    webtoon: S.dir === 'webtoon',
+    pages: await Promise.all(imgs.map(buf)),
+    sides: pageSides(imgs),
+    toc,
+    thumb: thumb ? await buf(thumb) : null,
+  });
+  return new Blob([data], { type: 'application/vnd.amazon.ebook' });
 }
 async function buildCbz(title, imgs) {
   const z = new JSZip();

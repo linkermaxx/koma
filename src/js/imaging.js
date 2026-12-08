@@ -195,6 +195,16 @@ async function processPage(blob) {
     return o;
   });
 }
+/* Small cover for the Kindle library grid (kindlegen makes them at most 330×470). */
+async function thumbOf(blob) {
+  const c = toCanvas(await loadImg(blob)),
+    k = Math.min(330 / c.width, 470 / c.height, 1),
+    o = mk(c.width * k, c.height * k),
+    x = o.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(c, 0, 0, o.width, o.height);
+  return new Promise(r => o.toBlob(r, 'image/jpeg', 0.8));
+}
 const encode = c => new Promise(r => c.toBlob(r, 'image/jpeg', useColor() ? 0.9 : 0.85));
 
 /* Every book becomes a stream of finished screens. Manga/BD: page by page.

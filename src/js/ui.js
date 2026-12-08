@@ -95,8 +95,9 @@ function renderDev() {
   $('#oCol').disabled = !D.color;
   $('#oCol').checked = useColor();
   $('#colorHint').textContent = t(D.color ? 'colorOn' : 'colorOff');
-  $('#fmtHint').textContent = t('fmtHint', D.f.toUpperCase());
-  $('#how').innerHTML = `<b>${esc(t('howTitle'))}</b>${esc(t('how_' + D.brand))}`;
+  $('#fmtHint').textContent = t('fmtHint', recFmt().toUpperCase());
+  const how = 'how_' + D.brand + (D.brand === 'Kindle' && fmtOf() === 'azw3' ? '_usb' : '');
+  $('#how').innerHTML = `<b>${esc(t('howTitle'))}</b>${esc(t(how))}`;
 }
 /* Small picture of what each spread mode does: source double page -> screens of the e-reader. */
 function spreadPic(m) {
