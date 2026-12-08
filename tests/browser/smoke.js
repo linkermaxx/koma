@@ -145,6 +145,58 @@ window.__smoke = (async () => {
     await convert();
     const cbz = await JSZip.loadAsync(results[0].blob);
     check('CBZ output with ComicInfo', !!cbz.file('ComicInfo.xml') && results[0].name.endsWith('.cbz'));
+
+    // Kindle over USB: AZW3 (KF8) written in the page.
+    const azw = async blob => {
+      const b = new Uint8Array(await blob.arrayBuffer()),
+        dv = new DataView(b.buffer),
+        n = dv.getUint16(76),
+        recs = [];
+      for (let i = 0; i < n; i++)
+        recs.push(b.subarray(dv.getUint32(78 + 8 * i), i + 1 < n ? dv.getUint32(86 + 8 * i) : b.length));
+      const tag = r => String.fromCharCode(...r.subarray(0, 4));
+      return {
+        type: String.fromCharCode(...b.subarray(60, 68)),
+        version: new DataView(recs[0].buffer, recs[0].byteOffset).getUint32(36),
+        jpegs: recs.filter(r => r[0] === 0xff && r[1] === 0xd8 && r[2] === 0xff && r[3] === 0xe0),
+        resc: recs.find(r => tag(r) === 'RESC'),
+      };
+    };
+    Object.assign(S, { brand: 'Kindle', model: 0, dir: 'rtl', fmt: 'azw3', max: 'auto' });
+    books.splice(0, books.length);
+    await fromFiles([new File([await zip.generateAsync({ type: 'blob' })], 'Smoke Manga T01.cbz')]);
+    changed();
+    await convert();
+    check(
+      'Kindle AZW3 file',
+      results[0] && results[0].name === 'Smoke Manga T01.azw3',
+      results[0] && results[0].name
+    );
+    const k8 = await azw(results[0].blob);
+    check('AZW3 is a KF8 MOBI', k8.type === 'BOOKMOBI' && k8.version === 8, [k8.type, k8.version]);
+    check('AZW3 has 5 page images + thumbnail', k8.jpegs.length === 6, k8.jpegs.length);
+    check(
+      'AZW3 pages are exactly 1072x1448',
+      (await imageSize(new Blob([k8.jpegs[0]]))) === '1072x1448' &&
+        (await imageSize(new Blob([k8.jpegs[5]]))).split('x').every(v => +v <= 470)
+    );
+    const spine = new TextDecoder().decode(k8.resc);
+    check(
+      'AZW3 spine pins the halves right then left',
+      /skelid="2" linear="yes" properties="page-spread-right".*skelid="3" linear="yes" properties="page-spread-left"/.test(
+        spine
+      ) && /page-progression-direction="rtl"/.test(spine),
+      spine.slice(0, 600)
+    );
+    S.max = '0.08';
+    changed();
+    await convert();
+    check(
+      'AZW3 respects the size limit',
+      results.length > 1 &&
+        results.every(r => r.name.endsWith('.azw3') && r.blob.size <= 0.08 * 1048576 * 1.05),
+      results.map(r => `${r.name} ${(r.blob.size / 1048576).toFixed(2)}MB`)
+    );
   } catch (e) {
     check('no exception', false, String((e && e.stack) || e));
   }

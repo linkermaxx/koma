@@ -79,7 +79,7 @@ const I18N = {
     how_Kobo:
       "Branche ta Kobo en USB et copie le fichier .kepub.epub dedans. Il apparaît dans ta bibliothèque après l'éjection.",
     how_Kindle:
-      "Envoie l'EPUB avec Send to Kindle (amazon.com/sendtokindle). Le rendu BD via Amazon est encore à tester sur ce prototype.",
+      "Envoie l'EPUB avec Send to Kindle (amazon.com/sendtokindle). Ou choisis le format AZW3 et copie le fichier par câble dans le dossier documents de ta Kindle.",
     how_PocketBook: "Branche ta PocketBook en USB et copie l'EPUB dans le dossier Books.",
     how_Tolino: "Branche ta Tolino en USB et copie l'EPUB dedans.",
     how_Boox: "Copie l'EPUB ou le CBZ dans le dossier Books et ouvre-le avec NeoReader.",
@@ -119,13 +119,15 @@ const I18N = {
     readerReady: 'Tu peux envoyer tes fichiers directement dessus.',
     readerWait: 'Convertis tes mangas : tu pourras les envoyer directement dessus.',
     kindleUsb:
-      'Les Kindle ne lisent pas les EPUB copiés par câble : envoie le fichier avec Send to Kindle (amazon.com/sendtokindle).',
+      'Les Kindle ne lisent pas les EPUB copiés par câble : choisis le format Auto ou AZW3 et reconvertis, ou envoie l’EPUB avec Send to Kindle (amazon.com/sendtokindle).',
     sent: '{0} fichier(s) envoyé(s) sur la {1}',
     sendFail: 'Envoi impossible : {0}',
     eject: 'Éjecter',
     ejected: '{0} éjectée, tu peux la débrancher',
     ejectFail: "Éjection impossible : éjecte-la depuis le Finder ou l'Explorateur",
-    foot: 'Prototype. Formats : KEPUB (Kobo), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.',
+    foot: 'Prototype. Formats : KEPUB (Kobo), AZW3 (Kindle par câble), EPUB à mise en page fixe (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.',
+    how_Kindle_usb:
+      "Branche ta Kindle en USB et envoie le fichier .azw3 (il va dans le dossier documents). Il apparaît dans ta bibliothèque après l'éjection.",
   },
   en: {
     tagline: 'Your manga, ready for your e-reader.',
@@ -201,7 +203,7 @@ const I18N = {
     how_Kobo:
       'Plug your Kobo in over USB and copy the .kepub.epub file onto it. It shows up in your library after ejecting.',
     how_Kindle:
-      'Send the EPUB with Send to Kindle (amazon.com/sendtokindle). Comic rendering through Amazon still needs testing in this prototype.',
+      "Send the EPUB with Send to Kindle (amazon.com/sendtokindle). Or pick the AZW3 format and copy the file over USB into your Kindle's documents folder.",
     how_PocketBook: 'Plug your PocketBook in over USB and copy the EPUB into the Books folder.',
     how_Tolino: 'Plug your Tolino in over USB and copy the EPUB onto it.',
     how_Boox: 'Copy the EPUB or CBZ into the Books folder and open it with NeoReader.',
@@ -240,13 +242,15 @@ const I18N = {
     readerReady: 'You can send your files straight to it.',
     readerWait: 'Convert your manga, then send them straight to it.',
     kindleUsb:
-      "Kindles don't open EPUBs copied over USB: send the file with Send to Kindle (amazon.com/sendtokindle).",
+      "Kindles don't open EPUBs copied over USB: pick the Auto or AZW3 format and convert again, or send the EPUB with Send to Kindle (amazon.com/sendtokindle).",
     sent: '{0} file(s) sent to {1}',
     sendFail: "Couldn't send: {0}",
     eject: 'Eject',
     ejected: '{0} ejected, you can unplug it',
     ejectFail: "Couldn't eject: eject it from Finder or Explorer",
-    foot: 'Prototype. Formats: KEPUB (Kobo), fixed-layout EPUB (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.',
+    foot: 'Prototype. Formats: KEPUB (Kobo), AZW3 (Kindle over USB), fixed-layout EPUB (Kindle via Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.',
+    how_Kindle_usb:
+      'Plug your Kindle in over USB and send the .azw3 file (it goes into the documents folder). It shows up in your library after ejecting.',
   },
   es: {
     tagline: 'Tus mangas, listos para tu e-reader.',
@@ -322,7 +326,7 @@ const I18N = {
     how_Kobo:
       'Conecta tu Kobo por USB y copia el archivo .kepub.epub. Aparece en tu biblioteca al expulsarla.',
     how_Kindle:
-      'Envía el EPUB con Send to Kindle (amazon.com/sendtokindle). El resultado para cómics vía Amazon aún está por probar en este prototipo.',
+      'Envía el EPUB con Send to Kindle (amazon.com/sendtokindle). O elige el formato AZW3 y copia el archivo por cable en la carpeta documents de tu Kindle.',
     how_PocketBook: 'Conecta tu PocketBook por USB y copia el EPUB en la carpeta Books.',
     how_Tolino: 'Conecta tu Tolino por USB y copia el EPUB.',
     how_Boox: 'Copia el EPUB o CBZ en la carpeta Books y ábrelo con NeoReader.',
@@ -361,13 +365,15 @@ const I18N = {
     readerReady: 'Puedes enviar tus archivos directamente.',
     readerWait: 'Convierte tus mangas y podrás enviarlos directamente.',
     kindleUsb:
-      'Los Kindle no abren EPUB copiados por cable: envía el archivo con Send to Kindle (amazon.com/sendtokindle).',
+      'Los Kindle no abren EPUB copiados por cable: elige el formato Auto o AZW3 y vuelve a convertir, o envía el EPUB con Send to Kindle (amazon.com/sendtokindle).',
     sent: '{0} archivo(s) enviado(s) al {1}',
     sendFail: 'No se pudo enviar: {0}',
     eject: 'Expulsar',
     ejected: '{0} expulsado, ya puedes desconectarlo',
     ejectFail: 'No se pudo expulsar: hazlo desde el Finder o el Explorador',
-    foot: 'Prototipo. Formatos: KEPUB (Kobo), EPUB de maquetación fija (Kindle vía Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.',
+    foot: 'Prototipo. Formatos: KEPUB (Kobo), AZW3 (Kindle por cable), EPUB de maquetación fija (Kindle vía Send to Kindle, PocketBook, Tolino, Boox, Nook), CBZ.',
+    how_Kindle_usb:
+      'Conecta tu Kindle por USB y envía el archivo .azw3 (va a la carpeta documents). Aparece en tu biblioteca al expulsarla.',
   },
 };
 const LANGS = [

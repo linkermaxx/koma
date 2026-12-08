@@ -4,6 +4,14 @@ Notable changes to Koma. Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- AZW3 (KF8) output for Kindles, written in the browser with no kindlegen or Calibre: fixed-layout comic pages at
+  the screen size, right-to-left manga, double-page pairing in landscape, cover and library thumbnail, table of
+  contents for merged volumes, size splitting.
+- Desktop app: Kindles get AZW3 automatically and can receive books over USB (*Send to the Kindle* puts them in
+  the `documents` folder). On the web, Kindles keep the EPUB for Send to Kindle; AZW3 can be picked by hand.
+
 ## [0.1.0] - 2026-12-07
 
 First release.
