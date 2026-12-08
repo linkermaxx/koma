@@ -8,6 +8,9 @@ Notable changes to Koma. Format: [Keep a Changelog](https://keepachangelog.com/)
 
 - Book information: series and volume number guessed from file and folder names ("One Piece T01", "Berserk - Tome 12", "Vol.3", "v03", "#5"…), and an optional author remembered per series, all editable in a small panel under each book. Written to EPUB/KEPUB (EPUB3 `belongs-to-collection` and `calibre:series`) and to ComicInfo.xml (`Series`, `Number`, `Writer`). Merged volumes keep their series; split parts get their own index (3.1, 3.2…).
 - Cover choice: any page of a book can be its cover (first page by default).
+- Desktop app: a *Books on your e-reader* list shows the books already on the plugged-in reader, with their size, and lets you delete one after confirming.
+- Desktop app: ejecting the e-reader now also works on Windows.
+- Desktop app: automatic updates. When a new version is out, a banner offers to install it and restart (from the next version on: 0.1.0 has to be updated by hand once).
 
 ## [0.1.0] - 2026-12-07
 
