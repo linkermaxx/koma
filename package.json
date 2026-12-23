@@ -1,6 +1,6 @@
 {
   "name": "koma",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Convert manga, comics and webtoons for Kobo, Kindle, PocketBook, Tolino, Boox and Nook",
   "license": "MIT",

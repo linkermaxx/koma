@@ -18,8 +18,9 @@ async function writeFile(path, blob) {
   });
 }
 let readers = [];
-/* Kindles read only MOBI/AZW3 over USB, so an EPUB copied by cable would not open: send those through Send to Kindle instead. */
-const sendable = () => readers.find(r => r.brand !== 'Kindle') || null;
+/* Kindles read only MOBI/AZW3 over USB, so an EPUB copied by cable would not open: those go through Send to Kindle. */
+const fitsReader = r => r.brand !== 'Kindle' || results.every(o => /\.azw3$/i.test(o.name));
+const sendable = () => readers.find(fitsReader) || null;
 async function pollReaders() {
   try {
     const r = await T.core.invoke('list_readers');
@@ -64,7 +65,7 @@ function renderReaders() {
   }
   bar.hidden = false;
   const r = readers[0],
-    ok = r.brand !== 'Kindle';
+    ok = fitsReader(r);
   if (shelf.path !== r.path) shelf = { path: r.path, open: false, books: null, ask: -1 };
   bar.innerHTML = `<b>${esc(t('readerFound', r.brand, r.name))}</b>${esc(ok ? t(results.length ? 'readerReady' : 'readerWait') : t('kindleUsb'))}
   <div class="row" style="justify-content:flex-start;margin-top:10px">${ok && results.length > 1 ? `<button class="btn pri" id="sendAll">${esc(t('sendAll', r.brand))}</button>` : ''}<button class="btn" id="shelfBtn" aria-expanded="${shelf.open}">${esc(shelf.open ? t('booksHide') : t('booksOn', r.brand))}</button><button class="btn" id="eject">${esc(t('eject'))}</button></div>${shelfHtml()}`;

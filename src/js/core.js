@@ -134,8 +134,9 @@ const save = () => {
   const { brand, model, cw, ch, cc, dir, spread, crop, enh, col, fmt, max } = S;
   store.set('opts', { brand, model, cw, ch, cc, dir, spread, crop, enh, col, fmt, max });
 };
-/* Auto limit: Send to Kindle accepts up to 200 MB; Kobo and others choke on very large fixed-layout books, 500 MB stays safe. */
-const autoMax = () => (dev().brand === 'Kindle' ? 200 : 500);
+/* Auto limit: Send to Kindle accepts up to 200 MB; Kindles also choke on very large AZW3, so 400 MB by cable;
+   Kobo and others choke on very large fixed-layout books, 500 MB stays safe. */
+const autoMax = () => (dev().brand === 'Kindle' ? (fmtOf() === 'azw3' ? 400 : 200) : 500);
 const maxMB = () => (S.max === 'auto' ? autoMax() : +S.max);
 const mbLabel = v =>
   v >= 1000 ? v / 1000 + (lang === 'en' ? ' GB' : ' Go') : v + (lang === 'en' ? ' MB' : ' Mo');
@@ -153,5 +154,8 @@ function dev() {
   const m = g.m[Math.min(S.model, g.m.length - 1)];
   return { brand: g.b, name: g.b + ' ' + m[0], w: m[1], h: m[2], color: !!m[3], f: g.f };
 }
-const fmtOf = () => (S.fmt === 'auto' ? dev().f : S.fmt);
+const onDesk = () => !!(window.__TAURI__ && window.__TAURI__.core);
+/* Kindles open AZW3 copied by cable (desktop app); on the web the EPUB goes through Send to Kindle. */
+const recFmt = () => (dev().brand === 'Kindle' && onDesk() ? 'azw3' : dev().f);
+const fmtOf = () => (S.fmt === 'auto' ? recFmt() : S.fmt);
 const useColor = () => dev().color && S.col;
